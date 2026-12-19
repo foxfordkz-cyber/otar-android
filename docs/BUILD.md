@@ -44,7 +44,7 @@ Debug-сборка подписывается стандартным debug-кл�
 
 ## Результаты проверки (2026-12-19, облачный Linux-контейнер)
 
-Проверка шла на чистом клоне `master` (`15e4307`) без `local.properties`, с OpenJDK 21.
+Проверка шла на чистом клоне `master` (`15e4307`) без `local.properties`, с OpenJDK 21. Пункты 2–4 повторно подтверждены на коммите `6230b57` с изменениями этой ветки: та же ошибка, `dl.google.com` → 403.
 
 1. **`./gradlew` → `Permission denied`.** В git у `gradlew` был режим `100644`. Исправлено в этой ветке (`100755`). На старом коммите можно запускать `sh ./gradlew …`.
 2. **`sh ./gradlew testDebugUnitTest` → BUILD FAILED на конфигурации.** Wrapper скачал и проверил Gradle 9.3.1. Ошибка: `Plugin [id: 'com.android.application', version: '9.1.1'] was not found`, потому что сетевая политика контейнера отклоняет `dl.google.com` (HTTP 403 от прокси). `maven.google.com` переадресует туда же (301).
@@ -53,8 +53,8 @@ Debug-сборка подписывается стандартным debug-кл�
 
 ### Что проверено вместо этого
 
-- **Unit-тест [`HerdDatesTest`](../app/src/test/java/kz/otar/HerdDatesTest.kt): 5 из 5 прошли** в отдельном JVM-проекте (Kotlin 2.2.10, JUnit 4.13.2, артефакты с Maven Central). Тестируемые функции (`gestationDays`, `calcExpectedBirth`, `VaccineStep`, `CATTLE_VACCINE_PLAN`, `dateFromBirth`, `BREEDS`, `breedsFor`) скопированы скриптом дословно из `Breeding.kt`, `VaccineGuide.kt` и `Breeds.kt`.
-- **Мутационная проверка:** если поменять срок стельности коровы с 285 на 280 дней, 2 теста из 5 падают.
+- **Unit-тест `HerdDatesTest` на production-коде: 11 из 11 прошли** через изолированную JVM-проверку, см. [ниже](#jvm-проверка-без-android-sdk).
+- **Мутационная проверка:** три мутации во временной копии `HerdDates.kt` пойманы (6, 6 и 7 упавших тестов из 11).
 - **Ресурсы:** все XML в `app/src/main` корректно разбираются. Все ссылки манифеста (`@mipmap/ic_launcher`, `@mipmap/ic_launcher_round`, `@xml/*`, `@string/app_name`, `@style/Theme.Otar`) и классы `.MainActivity` и `.ReminderReceiver` существуют. Authority `FileProvider` в манифесте (`${applicationId}.fileprovider`) совпадает с `PdfExport.kt`.
 - **ТЗ:** `docs/TECHNICAL_SPEC.md` побайтно совпадает с прежним `README.md` из `master`.
 
@@ -62,6 +62,66 @@ Debug-сборка подписывается стандартным debug-кл�
 
 - Контрольная сумма `gradle-wrapper.jar`: `downloads.gradle.org` закрыт сетевой политикой. Jar отличается от того, что генерирует Gradle 9.3.1, и, видимо, создан более старой версией. Распознать и запустить дистрибутив 9.3.1 ему это не мешает.
 - Запуск на эмуляторе или устройстве, работа с реальным Supabase.
+
+## JVM-проверка без Android SDK
+
+Чистые расчёты дат вынесены из `Breeding.kt` и `VaccineGuide.kt` в [`HerdDates.kt`](../app/src/main/java/kz/otar/HerdDates.kt) того же пакета `kz.otar`: `gestationDays`, `calcExpectedBirth`, `VaccineStep`, `CATTLE_VACCINE_PLAN`, `dateFromBirth`. Текст объявлений перенесён побайтно, без правок. Имена, подписи, пакет, сроки и поведение не изменились; новых зависимостей нет (только `java.util.Calendar`). `calcAge` и `daysUntil` остались в `Breeding.kt`: они зависят от текущей даты и тестами не покрыты. [`Breeds.kt`](../app/src/main/java/kz/otar/Breeds.kt) уже был без импортов и не менялся.
+
+Почему это безопасно для приложения: объявления остались top-level в том же пакете, поэтому вызовы в `Breeding.kt` и `VaccineGuide.kt` разрешаются без правок. Меняется только имя JVM-фасада (`BreedingKt`/`VaccineGuideKt` → `HerdDatesKt`), а на него никто не ссылается: нет Java-кода, рефлексии и правил ProGuard (`isMinifyEnabled = false`). Каждый символ объявлен ровно один раз (проверено поиском по `app/src/main`). **Компиляция Android-модуля после переноса не проверялась**: в среде нет SDK.
+
+[`jvm-check/`](../jvm-check) — отдельная Gradle-сборка с плагином Kotlin/JVM 2.2.10 и JUnit 4.13.2 (те же версии, что у приложения). Она не входит в Android-проект и не меняет его Gradle-конфигурацию. Копий кода в ней нет: исходники берутся прямо из `app/`:
+
+- production: `app/src/main/java/kz/otar/HerdDates.kt`, `app/src/main/java/kz/otar/Breeds.kt`;
+- тест: `app/src/test/java/kz/otar/HerdDatesTest.kt` — тот же файл, что выполняет `testDebugUnitTest`.
+
+Задача `verifySources` перед компиляцией печатает абсолютные пути этих файлов. Если шаблоны отберут что-то другое или ничего, она падает.
+
+Нужны JDK 17+ и доступ к Maven Central и Gradle Plugin Portal. Android SDK, ключи и `local.properties` не нужны.
+
+```bash
+./gradlew -p jvm-check test
+```
+
+```bash
+sh jvm-check/mutation-check.sh
+```
+
+Скрипт мутаций (нужны `git`, `tar`, `python3`) копирует рабочее дерево во временный каталог. Там он сначала проверяет, что тесты проходят, затем по очереди портит копию `HerdDates.kt` и требует падения именно тестов, а не компиляции или сети. В конце сверяет SHA-256 исходного файла.
+
+Что покрывает `HerdDatesTest` (11 тестов):
+
+- сроки по видам и запасной срок для неизвестного вида;
+- конец месяца и года, отрицательный сдвиг;
+- високосные годы, включая 2000 и 2100, и роды, выпадающие на 29 февраля;
+- обратимость: для каждого дня 2023–2025 и каждого вида `dateFromBirth(calcExpectedBirth(d), -срок) == d`. Результат сверяется с `java.time.LocalDate.plusDays` как с независимым календарём; срок берётся из `gestationDays`, вторых правил нет;
+- 10 часовых поясов (UTC, Asia/Almaty, Asia/Qyzylorda, Asia/Aqtau, Europe/Moscow, America/New_York, America/Sao_Paulo, Australia/Lord_Howe, Pacific/Kiritimati, Pacific/Pago_Pago): результат одинаков;
+- локали `ru-RU` и `kk-KZ`: в датах ASCII-цифры;
+- некорректный ввод (`""`, `2026/03/01`, `01.03.2026`, `2026-03`, `abcd-ef-gh`, ` 2026-03-01`, `2026-03-xx`) → `""` у `calcExpectedBirth` и `null` у `dateFromBirth`.
+
+Перед переносом тот же набор из 11 тестов прошёл и на исходном коде `6230b57` (во временном проекте, только для сравнения). Результаты до и после переноса совпали.
+
+### Результаты (2026-12-19)
+
+- `./gradlew -p jvm-check test` → **BUILD SUCCESSFUL, 11 из 11 PASSED**. Первые попытки падали с HTTP 429 (Too Many Requests) от Maven Central, на третьей прошли. Ограничения сети не обходились.
+- `sh jvm-check/mutation-check.sh` → базовый прогон в копии прошёл, все три мутации пойманы:
+  - срок коровы 285 → 280: 6 из 11 упали;
+  - `dateFromBirth` с лишним днём: 6 из 11;
+  - месяц без `- 1` в `calcExpectedBirth`: 7 из 11.
+
+  SHA-256 исходного `HerdDates.kt` не изменился: `fcf15058…94ffa`.
+
+### Что JVM-проверка не доказывает
+
+- Ничего о сборке APK, lint и компиляции остальных файлов приложения: Compose, Supabase и Android-код в неё не входят.
+- Время суток берётся из реальных часов (`Calendar.getInstance()`). Для перечисленных поясов дата от него не зависит, но перебор всех моментов суток не выполнялся.
+
+### Замечания о существующем поведении (не исправлялось, тестами не закреплено)
+
+Разведочный прогон на исходном коде показал:
+
+- Разбор нестрогий (`Calendar` lenient): `dateFromBirth("2026-02-30", 0)` → `2026-03-02`, `calcExpectedBirth("2026-13-01", "cow")` → `2027-10-13`. Лишние части игнорируются: `2026-03-01-99` → `2026-03-01`.
+- Формат `"%04d-%02d-%02d".format(...)` зависит от локали устройства: в `ar-EG`, `fa-IR` и `th-TH-u-nu-thai` получаются не-ASCII цифры (например, `٢٠٢٦-٠٣-٠١`), а такая дата уходит в `breeding_records.expected_birth`. Для `ru` и `kk` цифры ASCII.
+- В поясе с пропущенным днём (`Pacific/Apia`, 2011-12-30) `dateFromBirth("2011-12-29", 1)` → `2011-12-31`.
 
 ## Как воспроизвести полную проверку
 

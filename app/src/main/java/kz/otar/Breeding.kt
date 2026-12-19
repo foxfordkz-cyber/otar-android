@@ -35,30 +35,6 @@ fun calcAge(birthDateStr: String?): String {
     } catch (_: Exception) { "" }
 }
 
-// ─── РАСЧЁТ ОТЁЛА ───────────────────────────────────────────────────────────
-// стандартная стельность по видам (дни)
-fun gestationDays(species: String) = when (species) {
-    "cow"   -> 285
-    "sheep" -> 150
-    "goat"  -> 150
-    "horse" -> 340
-    else    -> 285
-}
-
-fun calcExpectedBirth(matingDateStr: String, species: String): String {
-    return try {
-        val parts = matingDateStr.split("-")
-        val cal = Calendar.getInstance()
-        cal.set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt())
-        cal.add(Calendar.DAY_OF_YEAR, gestationDays(species))
-        "%04d-%02d-%02d".format(
-            cal.get(Calendar.YEAR),
-            cal.get(Calendar.MONTH) + 1,
-            cal.get(Calendar.DAY_OF_MONTH)
-        )
-    } catch (_: Exception) { "" }
-}
-
 fun daysUntil(dateStr: String): Int? {
     return try {
         val parts = dateStr.split("-")
