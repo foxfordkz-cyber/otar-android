@@ -1,0 +1,99 @@
+name: Android
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # The app has to build from a clean clone: no local.properties, no keys.
+      - name: Check that there are no Supabase keys
+        run: |
+          if [ -e local.properties ]; then
+            echo "::error::local.properties must not exist in this build"
+            exit 1
+          fi
+
+      # --continue: one run reports test, compile and lint problems together.
+      - name: Unit tests, debug APK, lint
+        run: ./gradlew testDebugUnitTest assembleDebug lintDebug --continue --stacktrace
+
+      - name: Confirm that the APK was built without Supabase keys
+        run: |
+          test ! -e local.properties
+          f=$(find app/build/generated -name BuildConfig.java -path '*debug*')
+          test -n "$f"
+          for key in SUPABASE_URL SUPABASE_KEY; do
+            grep -q "String $key = \"null\";" "$f" || {
+              echo "::error::$key is not empty in BuildConfig"
+              exit 1
+            }
+          done
+          echo "SUPABASE_URL and SUPABASE_KEY are empty (\"null\") in BuildConfig"
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Count tests and lint findings
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, glob
+          import xml.etree.ElementTree as ET
+
+          totals = collections.Counter()
+          for path in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              suite = ET.parse(path).getroot()
+              for key in ("tests", "failures", "errors", "skipped"):
+                  totals[key] += int(suite.get(key, 0))
+              print(f"- {suite.get('name')}: {suite.get('tests')} tests")
+          print(f"- Unit tests: {dict(totals) or 'no results'}")
+
+          reports = glob.glob("app/build/reports/lint-results-debug.xml")
+          if not reports:
+              print("- Lint: no report")
+          for path in reports:
+              issues = ET.parse(path).getroot().findall("issue")
+              print(f"- Lint: {dict(collections.Counter(i.get('severity') for i in issues))}")
+              for (severity, rule), n in sorted(collections.Counter(
+                      (i.get("severity"), i.get("id")) for i in issues).items()):
+                  print(f"  - {severity} {rule}: {n}")
+          PY
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: otar-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload lint and test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: otar-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 7
