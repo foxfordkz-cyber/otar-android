@@ -49,6 +49,10 @@ android {
         compose = true
         buildConfig = true
     }
+    // Robolectric читает итоговый манифест приложения
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -78,6 +82,8 @@ dependencies {
 
 
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("io.ktor:ktor-client-mock:3.4.3")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

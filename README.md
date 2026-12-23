@@ -32,11 +32,11 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 
 ## Сквозной сценарий: от входа до ожидаемой даты отёла
 
-1. **Вход.** `OtarApp` показывает `SignInScreen`, пока нет сессии. Кнопка вызывает `signInWith(Email)` или `signUpWith(Email)`: [`MainActivity.kt#L60`](app/src/main/java/kz/otar/MainActivity.kt#L60), [`#L154`](app/src/main/java/kz/otar/MainActivity.kt#L154).
-2. **Хозяйство.** Вкладка «Стадо» (`composable("animals")`, [`Stats.kt#L135`](app/src/main/java/kz/otar/Stats.kt#L135)) открывает `ListScreen`. Если у пользователя нет хозяйства, создаётся «Моё хозяйство»: [`Screens.kt#L130`](app/src/main/java/kz/otar/Screens.kt#L130).
-3. **Новое животное.** Кнопка «+» открывает `AddAnimalSheet` ([`Screens.kt#L250`](app/src/main/java/kz/otar/Screens.kt#L250)). Сохранение вставляет строку в `animals`: [`MainActivity.kt#L304`](app/src/main/java/kz/otar/MainActivity.kt#L304).
-4. **Карточка.** Нажатие на животное ведёт на маршрут `animal/{id}` → `AnimalScreen`: [`Stats.kt#L143`](app/src/main/java/kz/otar/Stats.kt#L143), [`Screens.kt#L359`](app/src/main/java/kz/otar/Screens.kt#L359).
-5. **Случка.** У самки показывается `BreedingSection` ([`Screens.kt#L495`](app/src/main/java/kz/otar/Screens.kt#L495)). При сохранении ожидаемая дата родов считается по сроку вынашивания вида (`gestationDays`, `calcExpectedBirth`: [`HerdDates.kt#L10`](app/src/main/java/kz/otar/HerdDates.kt#L10)) и пишется в `breeding_records` ([`Breeding.kt#L167`](app/src/main/java/kz/otar/Breeding.kt#L167)).
+1. **Вход.** `OtarApp` показывает `SignInScreen`, пока нет сессии. Кнопка вызывает `signInWith(Email)` или `signUpWith(Email)`: [`MainActivity.kt#L61`](app/src/main/java/kz/otar/MainActivity.kt#L61), [`#L173`](app/src/main/java/kz/otar/MainActivity.kt#L173).
+2. **Хозяйство.** Вкладка «Стадо» (`composable("animals")`, [`Stats.kt#L135`](app/src/main/java/kz/otar/Stats.kt#L135)) открывает `ListScreen`. Если у пользователя нет хозяйства, создаётся «Моё хозяйство»: [`Screens.kt#L127`](app/src/main/java/kz/otar/Screens.kt#L127).
+3. **Новое животное.** Кнопка «+» открывает `AddAnimalSheet` ([`Screens.kt#L247`](app/src/main/java/kz/otar/Screens.kt#L247)). Сохранение вставляет строку в `animals`: [`MainActivity.kt#L323`](app/src/main/java/kz/otar/MainActivity.kt#L323).
+4. **Карточка.** Нажатие на животное ведёт на маршрут `animal/{id}` → `AnimalScreen`: [`Stats.kt#L143`](app/src/main/java/kz/otar/Stats.kt#L143), [`Screens.kt#L356`](app/src/main/java/kz/otar/Screens.kt#L356).
+5. **Случка.** У самки показывается `BreedingSection` ([`Screens.kt#L492`](app/src/main/java/kz/otar/Screens.kt#L492)). При сохранении ожидаемая дата родов считается по сроку вынашивания вида (`gestationDays`, `calcExpectedBirth`: [`HerdDates.kt#L10`](app/src/main/java/kz/otar/HerdDates.kt#L10)) и пишется в `breeding_records` ([`Breeding.kt#L167`](app/src/main/java/kz/otar/Breeding.kt#L167)).
 
 Расчёт дат из шага 5 покрыт unit-тестом [`HerdDatesTest.kt`](app/src/test/java/kz/otar/HerdDatesTest.kt) на фиктивных датах. Для него есть отдельная сборка без Android SDK и Supabase, `./gradlew -p jvm-check test`: она берёт настоящие `HerdDates.kt` и `Breeds.kt` (см. [docs/BUILD.md](docs/BUILD.md#jvm-проверка-без-android-sdk)). Тот же тест выполняется при каждой сборке на GitHub Actions. Шаги 1–4 требуют настроенного Supabase и на устройстве не проверялись.
 
@@ -48,10 +48,9 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 
 ## Известные ограничения
 
-- После перезагрузки телефона запланированные уведомления не восстанавливаются. Удалить напоминание нельзя, можно только отметить выполненным.
-- Кеш животных и объявлений не очищается при выходе из аккаунта.
-- «Главная» и статистика запрашивают животных без фильтра по хозяйству, а вкладка «Стадо» — с фильтром. Если пользователю доступны несколько хозяйств, числа могут разойтись.
-- Подпись пункта «Настройки» обещает «Тема, язык приложения», но выбора языка там нет.
+- Удалить напоминание нельзя, можно только отметить выполненным. Уведомление о выполненном всё равно придёт в срок.
+- Уведомление приходит только на телефон, где создано напоминание. Уведомления, созданные до версии с восстановлением, после перезагрузки телефона не вернутся.
+- **Главный открытый риск: доступ к данным.** Приложение само запрашивает животных только текущего хозяйства, но защитить данные от чужого пользователя могут лишь политики RLS в базе Supabase. Их нет в репозитории, и проверить их отсюда нельзя.
 
 ## Языки
 
@@ -65,6 +64,6 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659): 12 unit-тестов прошли (11 проверяют расчёт дат, один — пример из шаблона), APK собран, lint без ошибок (44 предупреждения и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
+[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51371745282): 30 unit-тестов прошли (расчёт дат, выход из аккаунта, напоминания, запросы к Supabase), APK собран, lint без ошибок (48 предупреждений и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
 
 Файл `local.properties` с ключами в `app/build.gradle.kts` необязателен, но без него приложение не сможет обратиться к Supabase. Настройка ключей и результаты сборки описаны в [docs/BUILD.md](docs/BUILD.md).

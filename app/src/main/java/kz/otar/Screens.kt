@@ -113,9 +113,7 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
     }
 
     suspend fun reload(farmId: String) {
-        val fresh = Supabase.client.from("animals")
-            .select { filter { eq("farm_id", farmId) } }
-            .decodeList<Animal>()
+        val fresh = loadFarmAnimals(Supabase.client, farmId)
         allAnimals = fresh
         AnimalCache.save(context, fresh)
     }
@@ -124,8 +122,7 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
         try {
             val myId = Supabase.client.auth.currentUserOrNull()?.id
             val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            val myFarm = farms.firstOrNull { it.ownerId != null && it.ownerId != myId }
-                ?: farms.firstOrNull()
+            val myFarm = currentFarm(farms, myId)
                 ?: Supabase.client.from("farms")
                     .insert(mapOf("name" to "Моё хозяйство")) { select() }
                     .decodeSingle<Farm>()
@@ -188,7 +185,7 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                             Text("🔔", fontSize = 20.sp)
                         }
                         TextButton(onClick = {
-                            scope.launch { Supabase.client.auth.signOut() }
+                            scope.launch { signOutOnThisPhone(Supabase.client.auth) }
                         }) {
                             Text("Выйти", color = Cream.copy(alpha = 0.8f))
                         }

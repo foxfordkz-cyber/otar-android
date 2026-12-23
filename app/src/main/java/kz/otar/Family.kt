@@ -71,8 +71,7 @@ fun FamilyScreen(onBack: () -> Unit = {})  {
 
             // хозяйство
             val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            val f = farms.firstOrNull { it.ownerId != null && it.ownerId != myId }
-                ?: farms.firstOrNull()
+            val f = currentFarm(farms, myId)
             farm = f
 
             // участники
@@ -334,7 +333,7 @@ fun FamilyScreen(onBack: () -> Unit = {})  {
 
                 // кнопка выйти
                 OutlinedButton(
-                    onClick = { scope.launch { Supabase.client.auth.signOut() } },
+                    onClick = { scope.launch { signOutOnThisPhone(Supabase.client.auth) } },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = MaterialTheme.shapes.medium
                 ) { Text("Выйти из аккаунта") }

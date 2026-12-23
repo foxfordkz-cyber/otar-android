@@ -204,11 +204,11 @@ fun ProfileScreen() {
             ProfileItem(Icons.Outlined.Group, "Семья и доступ",
                 "Участники хозяйства, роли") { screen = "family" }
             ProfileItem(Icons.Outlined.Settings, "Настройки",
-                "Тема, язык приложения") { screen = "settings" }
+                "Имя, телефон, тёмная тема") { screen = "settings" }
 
             Spacer(Modifier.height(24.dp))
             OutlinedButton(
-                onClick = { scope.launch { Supabase.client.auth.signOut() } },
+                onClick = { scope.launch { signOutOnThisPhone(Supabase.client.auth) } },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
@@ -304,13 +304,11 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
                         .decodeList<Profile>()
                     userName = profs.firstOrNull()?.displayName ?: ""
                 } catch (_: Exception) {}
-                val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            val f = farms.firstOrNull { it.ownerId != null && it.ownerId != myId }
-                ?: farms.firstOrNull()
+            val herd = loadHerd(Supabase.client, myId)
+            val f = herd.farm
             farm = f
-            val freshAnimals = Supabase.client.from("animals").select().decodeList<Animal>()
-            animals = freshAnimals
-            AnimalCache.save(context, freshAnimals)
+            animals = herd.animals
+            AnimalCache.save(context, herd.animals)
             if (f != null) {
                 reminders = Supabase.client.from("reminders")
                     .select {
@@ -610,11 +608,10 @@ fun StatsScreen(onBack: () -> Unit = {}) {
 
     LaunchedEffect(Unit) {
         try {
-            val fresh = Supabase.client.from("animals").select().decodeList<Animal>()
-            animals = fresh
-            AnimalCache.save(context, fresh)
-            val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            farms.firstOrNull()?.let { farmName = it.name }
+            val herd = loadHerd(Supabase.client, Supabase.client.auth.currentUserOrNull()?.id)
+            animals = herd.animals
+            AnimalCache.save(context, herd.animals)
+            herd.farm?.let { farmName = it.name }
             err = null
         } catch (_: Exception) {
             // нет сети — статистика считается по кэшу животных

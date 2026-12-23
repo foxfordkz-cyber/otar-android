@@ -48,16 +48,16 @@ Debug-сборка подписывается стандартным debug-кл�
 
 [`.github/workflows/android.yml`](../.github/workflows/android.yml) запускается при каждом pull request и при push в `master`: `ubuntu-latest`, JDK 21, права только на чтение, без секретов. APK и отчёты тестов и lint хранятся в артефактах прогона 7 дней.
 
-[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл с первого раза, менять код, плагины и версии зависимостей не понадобилось:
+[Первый прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл без изменений в коде, плагинах и версиях зависимостей: 12 тестов, 0 ошибок lint. [Прогон с исправлениями](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51371745282) того же дня:
 
 | Проверка | Результат |
 |---|---|
-| `testDebugUnitTest` | 12 из 12 прошли: 11 в `HerdDatesTest` и один пример из шаблона (`2 + 2`) |
+| `testDebugUnitTest` | 30 из 30 прошли: 11 в `HerdDatesTest`, 8 в `LocalUserDataTest`, 5 в `ScheduledRemindersTest`, 5 в `SupabaseCallsTest` и один пример из шаблона (`2 + 2`) |
 | `assembleDebug` | `app-debug.apk`, 24 МБ |
-| `lintDebug` | 0 ошибок, 44 предупреждения, 7 подсказок. Правила lint не отключены, baseline нет |
-| Компилятор Kotlin | 2 предупреждения об устаревших API: `LocalClipboardManager` в `Family.kt`, `Icons.Outlined.Logout` в `Stats.kt` |
+| `lintDebug` | 0 ошибок, 48 предупреждений, 7 подсказок. Правила lint не отключены, baseline нет |
+| Компилятор Kotlin | В приложении 2 предупреждения об устаревших API: `LocalClipboardManager` в `Family.kt`, `Icons.Outlined.Logout` в `Stats.kt` |
 
-Предупреждения lint: 30 о версиях и записи зависимостей (`UseTomlInstead` 13, `GradleDependency` 8, `NewerVersionAvailable` 8, `AndroidGradlePluginVersion` 1), `UnusedResources` 7, `UseKtx` 5, `OldTargetApi` 1, `RedundantLabel` 1. Подсказки: `AutoboxingStateCreation` 7.
+Предупреждения lint: 34 о версиях и записи зависимостей (`UseTomlInstead` 15, `NewerVersionAvailable` 10, `GradleDependency` 8, `AndroidGradlePluginVersion` 1), `UnusedResources` 7, `UseKtx` 5, `OldTargetApi` 1, `RedundantLabel` 1. Подсказки: `AutoboxingStateCreation` 7.
 
 ### Не проверено
 

@@ -33,5 +33,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .notify(id, notif)
+
+        LocalUserData.owner(context)?.let { ReminderStore.onShown(context, it, id) }
     }
 }
