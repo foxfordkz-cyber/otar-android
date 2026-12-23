@@ -70,8 +70,7 @@ fun FinanceScreen() {
         try {
             val myId = Supabase.client.auth.currentUserOrNull()?.id
             val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            val f = farms.firstOrNull { it.ownerId != null && it.ownerId != myId }
-                ?: farms.firstOrNull()
+            val f = currentFarm(farms, myId)
             farm = f
             if (f != null) loadFor(f.id)
         } catch (_: Exception) {}

@@ -71,8 +71,7 @@ fun FamilyScreen(onBack: () -> Unit = {})  {
 
             // хозяйство
             val farms = Supabase.client.from("farms").select().decodeList<Farm>()
-            val f = farms.firstOrNull { it.ownerId != null && it.ownerId != myId }
-                ?: farms.firstOrNull()
+            val f = currentFarm(farms, myId)
             farm = f
 
             // участники
