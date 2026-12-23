@@ -204,7 +204,7 @@ fun ProfileScreen() {
             ProfileItem(Icons.Outlined.Group, "Семья и доступ",
                 "Участники хозяйства, роли") { screen = "family" }
             ProfileItem(Icons.Outlined.Settings, "Настройки",
-                "Тема, язык приложения") { screen = "settings" }
+                "Имя, телефон, тёмная тема") { screen = "settings" }
 
             Spacer(Modifier.height(24.dp))
             OutlinedButton(
