@@ -27,6 +27,10 @@ object AnimalCache {
             json.decodeFromString(text)
         } catch (_: Exception) { emptyList() }
     }
+
+    fun clear(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_ANIMALS).apply()
 }
 object MarketCache {
     private const val PREFS = "otar_cache"
@@ -49,4 +53,8 @@ object MarketCache {
             json.decodeFromString(text)
         } catch (_: Exception) { emptyList() }
     }
+
+    fun clear(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_LISTINGS).apply()
 }

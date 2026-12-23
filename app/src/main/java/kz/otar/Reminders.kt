@@ -1,9 +1,6 @@
 package kz.otar
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,20 +49,10 @@ fun dateToMillis9am(dateStr: String): Long? = try {
     cal.timeInMillis
 } catch (_: Exception) { null }
 
-// ставим будильник Android
+// ставим будильник Android и запоминаем его, чтобы вернуть после перезагрузки
 fun scheduleReminder(context: Context, id: Int, title: String, text: String, atMillis: Long) {
-    val intent = Intent(context, ReminderReceiver::class.java).apply {
-        putExtra("title", title)
-        putExtra("text", text)
-        putExtra("id", id)
-    }
-    val pending = PendingIntent.getBroadcast(
-        context, id, intent,
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-    )
-    val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    // inexact + срабатывает даже в режиме сна, без спец-разрешений
-    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
+    val userId = LocalUserData.owner(context) ?: return
+    ReminderStore.add(context, ScheduledReminder(userId, id, title, text, atMillis))
 }
 
 @Composable

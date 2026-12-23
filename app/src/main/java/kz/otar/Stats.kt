@@ -208,7 +208,7 @@ fun ProfileScreen() {
 
             Spacer(Modifier.height(24.dp))
             OutlinedButton(
-                onClick = { scope.launch { Supabase.client.auth.signOut() } },
+                onClick = { scope.launch { signOutOnThisPhone(Supabase.client.auth) } },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = MaterialTheme.shapes.medium
             ) {

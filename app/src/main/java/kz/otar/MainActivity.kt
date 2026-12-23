@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -58,13 +59,31 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun OtarApp() {
+    val context = LocalContext.current
     val status by Supabase.client.auth.sessionStatus.collectAsState()
-    when (status) {
-        is SessionStatus.Authenticated    -> MainScaffold()
-        is SessionStatus.NotAuthenticated -> SignInScreen()
-        else -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+    when (val s = status) {
+        is SessionStatus.Authenticated -> {
+            // экраны читают кэш сразу, поэтому сначала убираем с телефона чужое
+            val userId = s.session.user?.id
+            var ready by remember(userId) { mutableStateOf(false) }
+            LaunchedEffect(userId) {
+                LocalUserData.onSessionStatus(context, s)
+                ready = true
+            }
+            if (ready) MainScaffold() else FullScreenProgress()
         }
+        is SessionStatus.NotAuthenticated -> {
+            LaunchedEffect(s) { LocalUserData.onSessionStatus(context, s) }
+            SignInScreen()
+        }
+        else -> FullScreenProgress()
+    }
+}
+
+@Composable
+private fun FullScreenProgress() {
+    Box(Modifier.fillMaxSize(), Alignment.Center) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
 }
 

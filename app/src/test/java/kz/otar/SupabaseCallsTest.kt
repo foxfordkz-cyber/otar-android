@@ -2,6 +2,11 @@ package kz.otar
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.SupabaseClientBuilder
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.minimalConfig
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.ktor.client.engine.mock.MockEngine
@@ -13,10 +18,12 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 
 // Настоящий клиент Supabase, подменён только сетевой слой.
 @RunWith(RobolectricTestRunner::class)
@@ -71,4 +78,27 @@ class SupabaseCallsTest {
         assertNull(herd.farm)
         assertEquals(emptyList<Animal>(), herd.animals)
     }
+
+    // ─── выход из аккаунта ──────────────────────────────────────────────────
+    private fun signOutWith(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        runBlocking {
+            val auth = client({ install(Auth) { minimalConfig() } }, handler).auth
+            auth.awaitInitialization()
+            auth.importSession(
+                UserSession(accessToken = "t", refreshToken = "r", expiresIn = 3600, tokenType = "bearer")
+            )
+            assertNotNull(auth.currentSessionOrNull())
+
+            signOutOnThisPhone(auth)
+
+            assertNull(auth.currentSessionOrNull())
+            assertEquals(SessionStatus.NotAuthenticated(isSignOut = true), auth.sessionStatus.value)
+        }
+
+    @Test
+    fun `sign-out ends the session`() = signOutWith { respond("") }
+
+    @Test
+    fun `sign-out without a network still ends the session on the phone`() =
+        signOutWith { throw IOException("no network") }
 }

@@ -333,7 +333,7 @@ fun FamilyScreen(onBack: () -> Unit = {})  {
 
                 // кнопка выйти
                 OutlinedButton(
-                    onClick = { scope.launch { Supabase.client.auth.signOut() } },
+                    onClick = { scope.launch { signOutOnThisPhone(Supabase.client.auth) } },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = MaterialTheme.shapes.medium
                 ) { Text("Выйти из аккаунта") }

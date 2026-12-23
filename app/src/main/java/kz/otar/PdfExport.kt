@@ -94,10 +94,17 @@ fun buildFarmReportPdf(
     doc.finishPage(page)
 
     // сохраняем в кэш
-    val file = File(context.cacheDir, "otar_otchet_${System.currentTimeMillis()}.pdf")
+    val file = File(context.cacheDir, "$REPORT_PREFIX${System.currentTimeMillis()}.pdf")
     doc.writeTo(FileOutputStream(file))
     doc.close()
     return file
+}
+
+private const val REPORT_PREFIX = "otar_otchet_"
+
+// готовые отчёты содержат весь список стада, поэтому при выходе удаляются
+fun deletePdfReports(context: Context) {
+    context.cacheDir.listFiles { _, name -> name.startsWith(REPORT_PREFIX) }?.forEach { it.delete() }
 }
 
 // открыть системное «Поделиться» для PDF

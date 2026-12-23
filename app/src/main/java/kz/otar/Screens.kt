@@ -185,7 +185,7 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                             Text("🔔", fontSize = 20.sp)
                         }
                         TextButton(onClick = {
-                            scope.launch { Supabase.client.auth.signOut() }
+                            scope.launch { signOutOnThisPhone(Supabase.client.auth) }
                         }) {
                             Text("Выйти", color = Cream.copy(alpha = 0.8f))
                         }
