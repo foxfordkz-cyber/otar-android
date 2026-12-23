@@ -19,6 +19,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.io.File
 
+// у сессии supabase-kt срок действия — kotlin.time.Instant, в Kotlin 2.2 он ещё экспериментальный
+@OptIn(kotlin.time.ExperimentalTime::class)
 @RunWith(RobolectricTestRunner::class)
 class LocalUserDataTest {
     private lateinit var context: Context

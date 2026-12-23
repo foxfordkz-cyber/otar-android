@@ -1,6 +1,7 @@
 package kz.otar
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -30,7 +31,7 @@ object AnimalCache {
 
     fun clear(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(KEY_ANIMALS).apply()
+            .edit { remove(KEY_ANIMALS) }
 }
 object MarketCache {
     private const val PREFS = "otar_cache"
@@ -56,5 +57,5 @@ object MarketCache {
 
     fun clear(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(KEY_LISTINGS).apply()
+            .edit { remove(KEY_LISTINGS) }
 }

@@ -2,6 +2,7 @@ package kz.otar
 
 import android.app.NotificationManager
 import android.content.Context
+import androidx.core.content.edit
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
@@ -32,7 +33,7 @@ object LocalUserData {
     private fun onSignedIn(context: Context, userId: String?) {
         if (userId == null || userId != owner(context)) clear(context)
         if (userId == null) return
-        prefs(context).edit().putString(KEY_USER, userId).apply()
+        prefs(context).edit { putString(KEY_USER, userId) }
         ReminderStore.armAllOf(context, userId)
     }
 
@@ -42,7 +43,7 @@ object LocalUserData {
         deletePdfReports(context)
         ReminderStore.disarmAll(context)
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancelAll()
-        prefs(context).edit().remove(KEY_USER).apply()
+        prefs(context).edit { remove(KEY_USER) }
     }
 }
 

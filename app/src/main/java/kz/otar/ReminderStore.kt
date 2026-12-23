@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -55,7 +56,7 @@ object ReminderStore {
         decodeReminders(prefs(context).getString(KEY_LIST, null))
 
     private fun save(context: Context, list: List<ScheduledReminder>) =
-        prefs(context).edit().putString(KEY_LIST, encodeReminders(list)).apply()
+        prefs(context).edit { putString(KEY_LIST, encodeReminders(list)) }
 
     fun add(context: Context, r: ScheduledReminder) {
         save(context, withReminder(load(context), r))

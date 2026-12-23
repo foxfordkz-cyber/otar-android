@@ -26,6 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 
 // Настоящий клиент Supabase, подменён только сетевой слой.
+// у сессии supabase-kt срок действия — kotlin.time.Instant, в Kotlin 2.2 он ещё экспериментальный
+@OptIn(kotlin.time.ExperimentalTime::class)
 @RunWith(RobolectricTestRunner::class)
 class SupabaseCallsTest {
     private fun client(
