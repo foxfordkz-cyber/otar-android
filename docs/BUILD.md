@@ -1,6 +1,6 @@
 # Сборка Otar с чистого клона
 
-**Проверка 2026-12-23: сборка не запускалась.** В этот раз документация только сверена с кодом чтением: Gradle, unit-тесты, `jvm-check`, lint и приложение не запускались. Все результаты прогонов ниже получены раньше, 2026-12-19, и сейчас не повторялись. Собирается ли APK, неизвестно.
+**Проект собирается.** GitHub Actions выполняет `testDebugUnitTest`, `assembleDebug` и `lintDebug` на чистом клоне без ключей: [прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659), коммит `e618ddd`. На телефоне, эмуляторе и с настоящим Supabase приложение не запускалось.
 
 ## Что нужно
 
@@ -15,7 +15,7 @@
 
 ## Ключи и `local.properties`
 
-`app/build.gradle.kts` читает `local.properties`, только если файл существует, поэтому по конфигурации ключи для сборки не нужны.
+`app/build.gradle.kts` читает `local.properties`, только если файл существует, поэтому ключи для сборки не нужны. Сборка на GitHub это проверяет: файла там нет, а поля ниже равны `"null"`.
 Без файла или без ключей поля `BuildConfig.SUPABASE_URL` и `BuildConfig.SUPABASE_KEY` получают строку `"null"`, и вход и любые запросы к Supabase работать не будут.
 
 Чтобы запустить приложение со своим бэкендом, создайте `local.properties` в корне проекта (файл в `.gitignore`):
@@ -44,25 +44,25 @@ SUPABASE_KEY=<anon key вашего проекта>
 
 Debug-сборка подписывается стандартным debug-ключом Android SDK. Отдельной конфигурации подписи в проекте нет.
 
-## Результаты прежней проверки (2026-12-19, облачный Linux-контейнер)
+## Сборка на GitHub Actions
 
-Проверка шла на чистом клоне `master` (`15e4307`) без `local.properties`, с OpenJDK 21. Пункты 2–4 повторно подтверждены на коммите `6230b57` с первой версией этих документов: та же ошибка, `dl.google.com` → 403.
+[`.github/workflows/android.yml`](../.github/workflows/android.yml) запускается при каждом pull request и при push в `master`: `ubuntu-latest`, JDK 21, права только на чтение, без секретов. APK и отчёты тестов и lint хранятся в артефактах прогона 7 дней.
 
-1. **`./gradlew` → `Permission denied`.** В git у `gradlew` был режим `100644`. Исправлено вместе с этим документом (`100755`). На старом коммите можно запускать `sh ./gradlew …`.
-2. **`sh ./gradlew testDebugUnitTest` → BUILD FAILED на конфигурации.** Wrapper скачал и проверил Gradle 9.3.1. Ошибка: `Plugin [id: 'com.android.application', version: '9.1.1'] was not found`, потому что сетевая политика контейнера отклоняет `dl.google.com` (HTTP 403 от прокси). `maven.google.com` переадресует туда же (301).
-3. **Android SDK в контейнере нет** (`ANDROID_HOME` не задан, `sdkmanager` отсутствует). Платформа 36.1 и build-tools тоже скачиваются с `dl.google.com` и требуют принять лицензии SDK. По условиям задачи новые лицензии не принимались.
-4. Поэтому **`testDebugUnitTest`, `assembleDebug` и `lintDebug` не выполнялись**, и их результат неизвестен. Компиляция Kotlin-кода приложения тоже не проверена.
+[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл с первого раза, менять код, плагины и версии зависимостей не понадобилось:
 
-### Что проверено вместо этого
+| Проверка | Результат |
+|---|---|
+| `testDebugUnitTest` | 12 из 12 прошли: 11 в `HerdDatesTest` и один пример из шаблона (`2 + 2`) |
+| `assembleDebug` | `app-debug.apk`, 24 МБ |
+| `lintDebug` | 0 ошибок, 44 предупреждения, 7 подсказок. Правила lint не отключены, baseline нет |
+| Компилятор Kotlin | 2 предупреждения об устаревших API: `LocalClipboardManager` в `Family.kt`, `Icons.Outlined.Logout` в `Stats.kt` |
 
-- **Unit-тест `HerdDatesTest` на production-коде: 11 из 11 прошли** через изолированную JVM-проверку, см. [ниже](#jvm-проверка-без-android-sdk).
-- **Мутационная проверка:** три мутации во временной копии `HerdDates.kt` пойманы (6, 6 и 7 упавших тестов из 11).
-- **Ресурсы:** все XML в `app/src/main` корректно разбираются. Все ссылки манифеста (`@mipmap/ic_launcher`, `@mipmap/ic_launcher_round`, `@xml/*`, `@string/app_name`, `@style/Theme.Otar`) и классы `.MainActivity` и `.ReminderReceiver` существуют. Authority `FileProvider` в манифесте (`${applicationId}.fileprovider`) совпадает с `PdfExport.kt`.
-- **ТЗ:** `docs/TECHNICAL_SPEC.md` побайтно совпадает с прежним `README.md` из `master`.
+Предупреждения lint: 30 о версиях и записи зависимостей (`UseTomlInstead` 13, `GradleDependency` 8, `NewerVersionAvailable` 8, `AndroidGradlePluginVersion` 1), `UnusedResources` 7, `UseKtx` 5, `OldTargetApi` 1, `RedundantLabel` 1. Подсказки: `AutoboxingStateCreation` 7.
 
 ### Не проверено
 
-- Запуск на эмуляторе или устройстве, работа с реальным Supabase.
+- Запуск на телефоне или эмуляторе, работа с настоящим Supabase.
+- Инструментальные тесты (`connectedAndroidTest`) и release-сборка.
 
 ### Контрольная сумма `gradle-wrapper.jar`
 
@@ -72,7 +72,7 @@ Debug-сборка подписывается стандартным debug-кл�
 
 Чистые расчёты дат вынесены из `Breeding.kt` и `VaccineGuide.kt` в [`HerdDates.kt`](../app/src/main/java/kz/otar/HerdDates.kt) того же пакета `kz.otar`: `gestationDays`, `calcExpectedBirth`, `VaccineStep`, `CATTLE_VACCINE_PLAN`, `dateFromBirth`. Текст объявлений перенесён побайтно, без правок. Имена, подписи, пакет, сроки и поведение не изменились; новых зависимостей нет (только `java.util.Calendar`). `calcAge` и `daysUntil` остались в `Breeding.kt`: они зависят от текущей даты и тестами не покрыты. [`Breeds.kt`](../app/src/main/java/kz/otar/Breeds.kt) уже был без импортов и не менялся.
 
-Почему это безопасно для приложения: объявления остались top-level в том же пакете, поэтому вызовы в `Breeding.kt` и `VaccineGuide.kt` разрешаются без правок. Меняется только имя JVM-фасада (`BreedingKt`/`VaccineGuideKt` → `HerdDatesKt`), а на него никто не ссылается: нет Java-кода, рефлексии и правил ProGuard (`isMinifyEnabled = false`). Каждый символ объявлен ровно один раз (проверено поиском по `app/src/main`). **Компиляция Android-модуля после переноса не проверялась**: в среде нет SDK.
+Объявления остались top-level в том же пакете, поэтому вызовы в `Breeding.kt` и `VaccineGuide.kt` не менялись. Android-модуль после переноса компилируется.
 
 [`jvm-check/`](../jvm-check) — отдельная Gradle-сборка с плагином Kotlin/JVM 2.2.10 и JUnit 4.13.2 (те же версии, что у приложения). Она не входит в Android-проект и не меняет его Gradle-конфигурацию. Копий кода в ней нет: исходники берутся прямо из `app/`:
 
@@ -107,6 +107,8 @@ sh jvm-check/mutation-check.sh
 
 ### Результаты (2026-12-19)
 
+С тех пор `jvm-check` и скрипт мутаций не перезапускались. Сам `HerdDatesTest` проходит в сборке на GitHub.
+
 - `./gradlew -p jvm-check test` → **BUILD SUCCESSFUL, 11 из 11 PASSED**. Первые попытки падали с HTTP 429 (Too Many Requests) от Maven Central, на третьей прошли. Ограничения сети не обходились.
 - `sh jvm-check/mutation-check.sh` → базовый прогон в копии прошёл, все три мутации пойманы:
   - срок коровы 285 → 280: 6 из 11 упали;
@@ -117,7 +119,7 @@ sh jvm-check/mutation-check.sh
 
 ### Что JVM-проверка не доказывает
 
-- Ничего о сборке APK, lint и компиляции остальных файлов приложения: Compose, Supabase и Android-код в неё не входят.
+- Ничего об APK, lint и остальных файлах приложения: их проверяет сборка на GitHub Actions.
 - Время суток берётся из реальных часов (`Calendar.getInstance()`). Для перечисленных поясов дата от него не зависит, но перебор всех моментов суток не выполнялся.
 
 ### Замечания о существующем поведении (не исправлялось, тестами не закреплено)
@@ -128,9 +130,9 @@ sh jvm-check/mutation-check.sh
 - Формат `"%04d-%02d-%02d".format(...)` зависит от локали устройства: в `ar-EG`, `fa-IR` и `th-TH-u-nu-thai` получаются не-ASCII цифры (например, `٢٠٢٦-٠٣-٠١`), а такая дата уходит в `breeding_records.expected_birth`. Для `ru` и `kk` цифры ASCII.
 - В поясе с пропущенным днём (`Pacific/Apia`, 2011-12-30) `dateFromBirth("2011-12-29", 1)` → `2011-12-31`.
 
-## Как воспроизвести полную проверку
+## Как собрать у себя
 
-На машине с Android Studio или SDK (платформа 36.1 установлена, лицензии приняты владельцем машины) и доступом к `dl.google.com`:
+Нужны JDK 21, Android SDK с принятыми лицензиями (платформа 36.1) и доступ к `dl.google.com`:
 
 ```bash
 git clone https://github.com/foxfordkz-cyber/otar-android.git && cd otar-android

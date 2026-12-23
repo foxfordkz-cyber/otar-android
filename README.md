@@ -2,11 +2,11 @@
 
 Android-приложение для учёта небольшого животноводческого хозяйства: стадо, карточка животного с весом, ветпаспортом и случками, финансы, напоминания и маркет объявлений с чатом. Kotlin, Jetpack Compose (Material 3), бэкенд Supabase.
 
-**Интерфейс только на русском языке**, казахского нет. **Сборка в этой проверке не запускалась:** описание сверено с исходным кодом чтением, а Gradle, тесты и само приложение не запускались.
+**Интерфейс только на русском языке**, казахского нет. **Проект собирается на GitHub Actions** без ключей Supabase: unit-тесты, debug-APK и lint проходят ([прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659)). На телефоне и с настоящим Supabase приложение не проверялось.
 
-Это портфолио-проект, а не готовый продукт: ниже описано то, что найдено в коде; на устройстве это не проверялось. Полное исходное ТЗ лежит в [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md), сверка ТЗ с кодом по пунктам — в [docs/STATUS.md](docs/STATUS.md).
+Это портфолио-проект, а не готовый продукт: экраны и функции ниже описаны по коду. Полное исходное ТЗ лежит в [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md), сверка ТЗ с кодом по пунктам — в [docs/STATUS.md](docs/STATUS.md).
 
-> **English summary.** Otar is a Kotlin / Jetpack Compose (Material 3) Android app for small livestock farms in Kazakhstan: herd list, animal card (weight log with a Canvas chart, vet records, breeding with expected-birth calculation, cattle vaccination guide), farm finances, local reminders, PDF farm report and a listings marketplace with buyer-seller chat. The data lives in Supabase (Auth, PostgREST, Storage), with a cache of the animal list and market listings on the phone; the SQL schema and RLS policies are **not** in this repo. **The interface is in Russian only.** Kazakh localization, CSV import, groups, animal disposal and Supabase Realtime are in the spec but not implemented. **The build was not run in this check:** the text was compared with the source by reading; Gradle, the tests and the app were not started (see [docs/BUILD.md](docs/BUILD.md)). The original Russian product spec is in [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md).
+> **English summary.** Otar is a Kotlin / Jetpack Compose (Material 3) Android app for small livestock farms in Kazakhstan: herd list, animal card (weight log with a Canvas chart, vet records, breeding with expected-birth calculation, cattle vaccination guide), farm finances, local reminders, PDF farm report and a listings marketplace with buyer-seller chat. The data lives in Supabase (Auth, PostgREST, Storage), with a cache of the animal list and market listings on the phone; the SQL schema and RLS policies are **not** in this repo. **The interface is in Russian only.** Kazakh localization, CSV import, groups, animal disposal and Supabase Realtime are in the spec but not implemented. **GitHub Actions builds it** without Supabase keys: unit tests, debug APK and lint pass ([run](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659), details in [docs/BUILD.md](docs/BUILD.md)). It has not been tried on a phone or against a real Supabase project. The original Russian product spec is in [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md).
 
 ## Стек
 
@@ -28,7 +28,7 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 | Чаты (открытый диалог обновляется опросом раз в 3 с, список диалогов — при открытии) | [`Chat.kt`](app/src/main/java/kz/otar/Chat.kt) |
 | Профиль, статистика и PDF-отчёт, семья и код приглашения, настройки (тема) | [`Stats.kt`](app/src/main/java/kz/otar/Stats.kt), [`PdfExport.kt`](app/src/main/java/kz/otar/PdfExport.kt), [`Family.kt`](app/src/main/java/kz/otar/Family.kt) |
 
-Скриншотов нет: приложение при подготовке этого текста не запускалось.
+Скриншотов нет: на телефоне и эмуляторе приложение не запускалось.
 
 ## Сквозной сценарий: от входа до ожидаемой даты отёла
 
@@ -38,7 +38,7 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 4. **Карточка.** Нажатие на животное ведёт на маршрут `animal/{id}` → `AnimalScreen`: [`Stats.kt#L143`](app/src/main/java/kz/otar/Stats.kt#L143), [`Screens.kt#L359`](app/src/main/java/kz/otar/Screens.kt#L359).
 5. **Случка.** У самки показывается `BreedingSection` ([`Screens.kt#L495`](app/src/main/java/kz/otar/Screens.kt#L495)). При сохранении ожидаемая дата родов считается по сроку вынашивания вида (`gestationDays`, `calcExpectedBirth`: [`HerdDates.kt#L10`](app/src/main/java/kz/otar/HerdDates.kt#L10)) и пишется в `breeding_records` ([`Breeding.kt#L167`](app/src/main/java/kz/otar/Breeding.kt#L167)).
 
-Расчёт дат из шага 5 покрыт unit-тестом [`HerdDatesTest.kt`](app/src/test/java/kz/otar/HerdDatesTest.kt) на фиктивных датах. Для него есть отдельная сборка без Android SDK и Supabase, `./gradlew -p jvm-check test`: она берёт настоящие `HerdDates.kt` и `Breeds.kt` (см. [docs/BUILD.md](docs/BUILD.md#jvm-проверка-без-android-sdk)). В этой проверке тест не запускался, там же записан результат прогона от 2026-12-19. Он говорит о логике дат, а не об APK. Шаги 1–4 требуют настроенного Supabase и на устройстве не проверялись.
+Расчёт дат из шага 5 покрыт unit-тестом [`HerdDatesTest.kt`](app/src/test/java/kz/otar/HerdDatesTest.kt) на фиктивных датах. Для него есть отдельная сборка без Android SDK и Supabase, `./gradlew -p jvm-check test`: она берёт настоящие `HerdDates.kt` и `Breeds.kt` (см. [docs/BUILD.md](docs/BUILD.md#jvm-проверка-без-android-sdk)). Тот же тест выполняется при каждой сборке на GitHub Actions. Шаги 1–4 требуют настроенного Supabase и на устройстве не проверялись.
 
 ## Где данные реальные, демонстрационные и запланированные
 
@@ -59,12 +59,12 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 
 ## Сборка
 
-**В этой проверке сборка не запускалась**: ни Gradle, ни unit-тесты, ни lint. Собирается ли текущая версия, неизвестно. Проверка от 2026-12-19 полную сборку тоже не выполнила: в той среде не было Android SDK и доступа к `dl.google.com`.
-
-Команды для машины с Android SDK (платформа 36.1) и доступом к Google Maven:
+[GitHub Actions](.github/workflows/android.yml) собирает приложение при каждом pull request и при push в `master`:
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-Файл `local.properties` с ключами в `app/build.gradle.kts` необязателен, но без него приложение не сможет обратиться к Supabase. Настройка ключей и результаты прежней проверки описаны в [docs/BUILD.md](docs/BUILD.md).
+[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659): 12 unit-тестов прошли (11 проверяют расчёт дат, один — пример из шаблона), APK собран, lint без ошибок (44 предупреждения и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
+
+Файл `local.properties` с ключами в `app/build.gradle.kts` необязателен, но без него приложение не сможет обратиться к Supabase. Настройка ключей и результаты сборки описаны в [docs/BUILD.md](docs/BUILD.md).
