@@ -64,6 +64,6 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659): 12 unit-тестов прошли (11 проверяют расчёт дат, один — пример из шаблона), APK собран, lint без ошибок (44 предупреждения и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
+[Прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51371745282): 30 unit-тестов прошли (расчёт дат, выход из аккаунта, напоминания, запросы к Supabase), APK собран, lint без ошибок (48 предупреждений и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
 
 Файл `local.properties` с ключами в `app/build.gradle.kts` необязателен, но без него приложение не сможет обратиться к Supabase. Настройка ключей и результаты сборки описаны в [docs/BUILD.md](docs/BUILD.md).
