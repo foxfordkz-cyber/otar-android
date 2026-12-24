@@ -37,3 +37,6 @@ fun formatTenge(amount: Double): String {
     val isWhole = exact.stripTrailingZeros().scale() <= 0
     return (if (isWhole) exact.setScale(0) else exact).toPlainString().replace('.', ',') + " ₸"
 }
+
+// null: сумма ещё не загружена. Ноль на её месте читается как настоящий баланс.
+fun tengeOrDash(amount: Double?): String = amount?.let(::formatTenge) ?: "—"

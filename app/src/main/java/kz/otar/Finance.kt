@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,6 +54,8 @@ fun FinanceScreen() {
     var farm    by remember { mutableStateOf<Farm?>(null) }
     var records by remember { mutableStateOf<List<FinanceRecord>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var loaded  by remember { mutableStateOf(false) }
+    var failed  by remember { mutableStateOf(false) }
     var showForm by rememberSaveable { mutableStateOf(false) }
     var formCategory by rememberSaveable { mutableStateOf("sale") }
     var reloadKey by remember { mutableStateOf(0) }
@@ -74,7 +77,13 @@ fun FinanceScreen() {
             val f = currentFarm(farms, myId)
             farm = f
             if (f != null) loadFor(f.id)
-        } catch (_: Exception) {}
+            loaded = true
+            failed = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
         loading = false
     }
 
@@ -106,15 +115,15 @@ fun FinanceScreen() {
                     Spacer(Modifier.height(12.dp))
                     Text("Баланс", style = MaterialTheme.typography.bodyMedium,
                         color = Cream.copy(alpha = 0.8f))
-                    Text(formatTenge(balance),
+                    Text(tengeOrDash(balance.takeIf { loaded }),
                         style = MaterialTheme.typography.headlineMedium,
                         color = Cream, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("↑ ${formatTenge(income)}",
+                        Text("↑ ${tengeOrDash(income.takeIf { loaded })}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFB8E6C0))
-                        Text("↓ ${formatTenge(expense)}",
+                        Text("↓ ${tengeOrDash(expense.takeIf { loaded })}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFF5C0BC))
                     }
@@ -137,6 +146,14 @@ fun FinanceScreen() {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Pasture) }
                 return@Column
             }
+
+            if (failed) {
+                Text("Нет подключения. Проверьте интернет.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp))
+            }
+            if (!loaded) return@Column
 
             if (records.isEmpty()) {
                 Column(
