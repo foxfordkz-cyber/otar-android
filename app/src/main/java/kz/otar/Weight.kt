@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,9 +25,9 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     var records     by remember { mutableStateOf<List<WeightRecord>>(emptyList()) }
     var loading     by remember { mutableStateOf(true) }
-    var showForm    by remember { mutableStateOf(false) }
-    var weightInput by remember { mutableStateOf("") }
-    var noteInput   by remember { mutableStateOf("") }
+    var showForm    by rememberSaveable { mutableStateOf(false) }
+    var weightInput by rememberSaveable { mutableStateOf("") }
+    var noteInput   by rememberSaveable { mutableStateOf("") }
     var saving      by remember { mutableStateOf(false) }
 
     suspend fun reload() {

@@ -3,6 +3,7 @@ package kz.otar
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,9 +53,9 @@ fun BreedingSection(animal: Animal, snackbar: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     var records  by remember { mutableStateOf<List<BreedingRecord>>(emptyList()) }
     var loading  by remember { mutableStateOf(true) }
-    var showForm by remember { mutableStateOf(false) }
-    var matingDate by remember { mutableStateOf(today()) }
-    var notes      by remember { mutableStateOf("") }
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    var matingDate by rememberSaveable { mutableStateOf(today()) }
+    var notes      by rememberSaveable { mutableStateOf("") }
     var saving     by remember { mutableStateOf(false) }
 
     suspend fun reload() {

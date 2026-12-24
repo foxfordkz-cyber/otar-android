@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -206,12 +207,12 @@ fun SignInScreen() {
 @Composable
 fun AddAnimalSheet(farmId: String, onDismiss: () -> Unit, onAdded: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var species   by remember { mutableStateOf("cow") }
-    var name      by remember { mutableStateOf("") }
-    var sex       by remember { mutableStateOf("female") }
-    var breed     by remember { mutableStateOf("") }
+    var species   by rememberSaveable { mutableStateOf("cow") }
+    var name      by rememberSaveable { mutableStateOf("") }
+    var sex       by rememberSaveable { mutableStateOf("female") }
+    var breed     by rememberSaveable { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
-    var birthDate by remember { mutableStateOf("") }
+    var birthDate by rememberSaveable { mutableStateOf("") }
     var saving    by remember { mutableStateOf(false) }
     var err       by remember { mutableStateOf<String?>(null) }
 

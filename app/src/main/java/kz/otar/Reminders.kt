@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,9 +64,9 @@ fun RemindersScreen(onBack: () -> Unit) {
     var farm    by remember { mutableStateOf<Farm?>(null) }
     var items   by remember { mutableStateOf<List<Reminder>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var showForm by remember { mutableStateOf(false) }
-    var titleInput by remember { mutableStateOf("") }
-    var dateInput  by remember { mutableStateOf(today()) }
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    var titleInput by rememberSaveable { mutableStateOf("") }
+    var dateInput  by rememberSaveable { mutableStateOf(today()) }
     var saving  by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableStateOf(0) }
 

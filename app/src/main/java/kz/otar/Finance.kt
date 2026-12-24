@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,8 +53,8 @@ fun FinanceScreen() {
     var farm    by remember { mutableStateOf<Farm?>(null) }
     var records by remember { mutableStateOf<List<FinanceRecord>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var showForm by remember { mutableStateOf(false) }
-    var formCategory by remember { mutableStateOf("sale") }
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    var formCategory by rememberSaveable { mutableStateOf("sale") }
     var reloadKey by remember { mutableStateOf(0) }
 
     suspend fun loadFor(farmId: String) {
@@ -271,9 +272,9 @@ fun AddFinanceDialog(
     onAdded: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var category by remember { mutableStateOf(startCategory) }
-    var amount   by remember { mutableStateOf("") }
-    var note     by remember { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(startCategory) }
+    var amount   by rememberSaveable { mutableStateOf("") }
+    var note     by rememberSaveable { mutableStateOf("") }
     var saving   by remember { mutableStateOf(false) }
     var err      by remember { mutableStateOf<String?>(null) }
 

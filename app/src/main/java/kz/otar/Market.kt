@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,10 +66,10 @@ fun MarketScreen() {
     var loading       by remember { mutableStateOf(MarketCache.load(context).isEmpty()) }
     var err           by remember { mutableStateOf<String?>(null) }
     var selected      by remember { mutableStateOf<Listing?>(null) }
-    var showNew       by remember { mutableStateOf(false) }
+    var showNew       by rememberSaveable { mutableStateOf(false) }
     var showFilters   by remember { mutableStateOf(false) }
     var showFavorites by remember { mutableStateOf(false) }
-    var showMine      by remember { mutableStateOf(false) }
+    var showMine      by rememberSaveable { mutableStateOf(false) }
     var reloadKey     by remember { mutableStateOf(0) }
     var docsOnly by remember { mutableStateOf(false) }
     var minAge   by remember { mutableStateOf("") }
@@ -802,9 +803,9 @@ fun SpecRow(label: String, value: String) {
 @Composable
 fun SellDialog(animal: Animal, onDismiss: () -> Unit, onSold: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var price       by remember { mutableStateOf("") }
-    var phone       by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    var price       by rememberSaveable { mutableStateOf("") }
+    var phone       by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
     var saving      by remember { mutableStateOf(false) }
     var err         by remember { mutableStateOf<String?>(null) }
 

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,7 +36,7 @@ fun MyListingsScreen(onBack: () -> Unit) {
     var listings  by remember { mutableStateOf<List<Listing>>(emptyList()) }
     var loading   by remember { mutableStateOf(true) }
     var selected  by remember { mutableStateOf<Listing?>(null) }
-    var editing   by remember { mutableStateOf<Listing?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var toDelete  by remember { mutableStateOf<Listing?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
 
@@ -63,11 +64,11 @@ fun MyListingsScreen(onBack: () -> Unit) {
         ListingDetailScreen(listing = it, onBack = { selected = null })
         return
     }
-    editing?.let {
+    listings.firstOrNull { it.id != null && it.id == editingId }?.let {
         NewListingScreen(
             existing = it,
-            onBack = { editing = null },
-            onPosted = { editing = null; reloadKey++ }
+            onBack = { editingId = null },
+            onPosted = { editingId = null; reloadKey++ }
         )
         return
     }
@@ -128,7 +129,7 @@ fun MyListingsScreen(onBack: () -> Unit) {
                         MyListingCard(
                             l = l,
                             onOpen = { selected = l },
-                            onEdit = { editing = l },
+                            onEdit = { editingId = l.id },
                             onToggleStatus = {
                                 scope.launch {
                                     val newStatus = if (l.status == "active") "sold" else "active"
