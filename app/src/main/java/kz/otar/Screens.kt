@@ -482,7 +482,7 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(16.dp))
-                AnimalPhoto(a)
+                AnimalPhoto(a, onUploaded = { url -> animal = animal?.copy(photoUrl = url) })
 
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -596,7 +596,8 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
         EditAnimalDialog(
             animal = a,
             onDismiss = { showEdit = false },
-            onSaved = {
+            onSaved = { saved ->
+                animal = saved
                 showEdit = false
                 scope.launch { snackbar.showSnackbar("Изменения сохранены ✓") }
             }
@@ -645,8 +646,10 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
 // ─── ДИАЛОГ РЕДАКТИРОВАНИЯ ЖИВОТНОГО ──────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: () -> Unit) {
+fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: (Animal) -> Unit) {
     val scope = rememberCoroutineScope()
+    // с чем открыли форму: карточка под ней за это время может обновиться
+    val opened = remember { animal }
     var name   by remember { mutableStateOf(animal.name) }
     var breed  by remember { mutableStateOf(animal.breed ?: "") }
     var sex    by remember { mutableStateOf(animal.sex) }
@@ -733,14 +736,17 @@ fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: () -> Unit)
                     scope.launch {
                         saving = true; err = null
                         try {
-                            Supabase.client.from("animals").update({
-                                set("name", name.trim())
-                                set("breed", breed.trim().ifBlank { null })
-                                set("sex", sex)
-                                set("birth_date", birth.trim().ifBlank { null })
-                                set("tag_number", tag.trim().ifBlank { null })
-                            }) { filter { eq("id", animal.id!!) } }
-                            onSaved()
+                            val edited = opened.copy(
+                                name = name.trim(),
+                                breed = breed.trim().ifBlank { null },
+                                sex = sex,
+                                birthDate = birth.trim().ifBlank { null },
+                                tagNumber = tag.trim().ifBlank { null }
+                            )
+                            val saved = if (edited == opened) animal
+                                else saveAnimalEdits(Supabase.client, before = opened, after = edited)
+                            if (saved != null) onSaved(saved)
+                            else err = "Не сохранено: животное удалено или нет прав на изменение."
                         } catch (e: Exception) { err = e.message }
                         saving = false
                     }
