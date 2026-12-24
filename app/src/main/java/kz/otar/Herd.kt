@@ -14,6 +14,24 @@ suspend fun loadFarmAnimals(client: SupabaseClient, farmId: String): List<Animal
         .select { filter { eq("farm_id", farmId) } }
         .decodeList<Animal>()
 
+// Записывает только то, что изменили в форме: остальное на другом телефоне могли поменять,
+// пока форма была открыта. Возвращает строку из базы или null, если такой строки нет
+// или менять её нельзя.
+suspend fun saveAnimalEdits(client: SupabaseClient, before: Animal, after: Animal): Animal? {
+    return client.from("animals")
+        .update({
+            if (after.name != before.name) set("name", after.name)
+            if (after.breed != before.breed) set("breed", after.breed)
+            if (after.sex != before.sex) set("sex", after.sex)
+            if (after.birthDate != before.birthDate) set("birth_date", after.birthDate)
+            if (after.tagNumber != before.tagNumber) set("tag_number", after.tagNumber)
+        }) {
+            select()
+            filter { eq("id", before.id!!) }
+        }
+        .decodeList<Animal>().firstOrNull()
+}
+
 class Herd(val farm: Farm?, val animals: List<Animal>)
 
 // стадо текущего хозяйства для «Главной» и статистики

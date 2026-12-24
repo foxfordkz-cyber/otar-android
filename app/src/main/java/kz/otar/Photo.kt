@@ -19,7 +19,7 @@ import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.launch
 
 @Composable
-fun AnimalPhoto(animal: Animal) {
+fun AnimalPhoto(animal: Animal, onUploaded: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var photoUrl by remember { mutableStateOf(animal.photoUrl) }
@@ -42,6 +42,7 @@ fun AnimalPhoto(animal: Animal) {
                 Supabase.client.from("animals")
                     .update(mapOf("photo_url" to url)) { filter { eq("id", animal.id!!) } }
                 photoUrl = url
+                onUploaded(url)
             } catch (e: Exception) { err = e.message }
             uploading = false
         }

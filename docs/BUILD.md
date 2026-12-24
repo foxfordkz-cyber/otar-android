@@ -48,16 +48,18 @@ Debug-сборка подписывается стандартным debug-кл�
 
 [`.github/workflows/android.yml`](../.github/workflows/android.yml) запускается при каждом pull request и при push в `master`: `ubuntu-latest`, JDK 21, права только на чтение, без секретов. APK и отчёты тестов и lint хранятся в артефактах прогона 7 дней.
 
-[Первый прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл без изменений в коде, плагинах и версиях зависимостей: 12 тестов, 0 ошибок lint. [Прогон с исправлениями](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51371745282) того же дня:
+[Первый прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл без изменений в коде, плагинах и версиях зависимостей: 12 тестов, 0 ошибок lint. [Прогон 2026-12-24](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51645456896) с последними исправлениями:
 
 | Проверка | Результат |
 |---|---|
-| `testDebugUnitTest` | 30 из 30 прошли: 11 в `HerdDatesTest`, 8 в `LocalUserDataTest`, 5 в `ScheduledRemindersTest`, 5 в `SupabaseCallsTest` и один пример из шаблона (`2 + 2`) |
+| `testDebugUnitTest` | 71 из 71 прошёл. Экраны, 32 теста: `FormStateTest` 9, `DatesOnScreensTest` 6, `LostConnectionTest` 5, `AnimalCardTest` 4, `NumbersOnScreensTest` 4, `OfflineMoneyTest` 3, `FinanceScreenTest` 1. Остальное: `HerdDatesTest` 11, `LocalUserDataTest` 8, `DatesTest` 5, `ScheduledRemindersTest` 5, `SupabaseCallsTest` 5, `NumbersTest` 4 и один пример из шаблона (`2 + 2`) |
 | `assembleDebug` | `app-debug.apk`, 24 МБ |
 | `lintDebug` | 0 ошибок, 48 предупреждений, 7 подсказок. Правила lint не отключены, baseline нет |
 | Компилятор Kotlin | В приложении 2 предупреждения об устаревших API: `LocalClipboardManager` в `Family.kt`, `Icons.Outlined.Logout` в `Stats.kt` |
 
 Предупреждения lint: 34 о версиях и записи зависимостей (`UseTomlInstead` 15, `NewerVersionAvailable` 10, `GradleDependency` 8, `AndroidGradlePluginVersion` 1), `UnusedResources` 7, `UseKtx` 5, `OldTargetApi` 1, `RedundantLabel` 1. Подсказки: `AutoboxingStateCreation` 7.
+
+Тесты экранов открывают настоящие экраны Compose под Robolectric, вместо сети у них сервер в памяти (`FakeSupabase.kt`). Для них нужен образ Android 14, Robolectric скачивает его сам, поэтому папка с образами кешируется между прогонами. Ширина экрана в этих тестах 320dp: на более широком окно диалога под Robolectric не заканчивает разметку, и тест падает по времени.
 
 ### Не проверено
 
@@ -70,7 +72,7 @@ Debug-сборка подписывается стандартным debug-кл�
 
 ## JVM-проверка без Android SDK
 
-Чистые расчёты дат вынесены из `Breeding.kt` и `VaccineGuide.kt` в [`HerdDates.kt`](../app/src/main/java/kz/otar/HerdDates.kt) того же пакета `kz.otar`: `gestationDays`, `calcExpectedBirth`, `VaccineStep`, `CATTLE_VACCINE_PLAN`, `dateFromBirth`. Текст объявлений перенесён побайтно, без правок. Имена, подписи, пакет, сроки и поведение не изменились; новых зависимостей нет (только `java.util.Calendar`). `calcAge` и `daysUntil` остались в `Breeding.kt`: они зависят от текущей даты и тестами не покрыты. [`Breeds.kt`](../app/src/main/java/kz/otar/Breeds.kt) уже был без импортов и не менялся.
+Чистые расчёты дат вынесены из `Breeding.kt` и `VaccineGuide.kt` в [`HerdDates.kt`](../app/src/main/java/kz/otar/HerdDates.kt) того же пакета `kz.otar`: `gestationDays`, `calcExpectedBirth`, `VaccineStep`, `CATTLE_VACCINE_PLAN`, `dateFromBirth`. Текст объявлений перенесён побайтно, без правок. Имена, подписи, пакет, сроки и поведение не изменились; новых зависимостей нет (только `java.util.Calendar`). `calcAge` и `daysUntil` остались в `Breeding.kt`: они зависят от текущей даты, `DatesTest` передаёт её явно. [`Breeds.kt`](../app/src/main/java/kz/otar/Breeds.kt) уже был без импортов и не менялся.
 
 Объявления остались top-level в том же пакете, поэтому вызовы в `Breeding.kt` и `VaccineGuide.kt` не менялись. Android-модуль после переноса компилируется.
 

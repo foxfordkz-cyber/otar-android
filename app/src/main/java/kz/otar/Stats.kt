@@ -290,8 +290,9 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
     val cachedAnimals = remember { AnimalCache.load(context) }
     var farm      by remember { mutableStateOf<Farm?>(null) }
     var animals   by remember { mutableStateOf<List<Animal>>(cachedAnimals) }
-    var reminders by remember { mutableStateOf<List<Reminder>>(emptyList()) }
-    var finances  by remember { mutableStateOf<List<FinanceRecord>>(emptyList()) }
+    // null: ещё не загружено, это не то же самое, что пусто
+    var reminders by remember { mutableStateOf<List<Reminder>?>(null) }
+    var finances  by remember { mutableStateOf<List<FinanceRecord>?>(null) }
     var loading   by remember { mutableStateOf(cachedAnimals.isEmpty()) }
     val myId      = Supabase.client.auth.currentUserOrNull()?.id
     var userName  by remember { mutableStateOf("") }
@@ -320,18 +321,23 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
                         filter { eq("farm_id", f.id) }
                         order("record_date", Order.DESCENDING)
                     }.decodeList<FinanceRecord>()
+            } else {
+                reminders = emptyList()
+                finances = emptyList()
             }
         } catch (_: Exception) {
-            // нет сети — остаёмся на кэше животных, метрики по ним считаются
+            // нет сети — остаёмся на кэше животных, метрики по ним считаются.
+            // Деньги и напоминания в кэше не лежат, вместо них прочерк
         }
         loading = false
     }
 
     val sick     = animals.filter { it.healthStatus != "healthy" }
-    val income   = finances.filter { it.type == "income" }.sumOf { it.amount }
-    val expense  = finances.filter { it.type == "expense" }.sumOf { it.amount }
-    val balance  = income - expense
-    val upcoming = reminders.filter {
+    val income   = finances?.filter { it.type == "income" }?.sumOf { it.amount }
+    val expense  = finances?.filter { it.type == "expense" }?.sumOf { it.amount }
+    val balance  = if (income != null && expense != null) income - expense else null
+    val isInDebt = balance != null && balance < 0
+    val upcoming = reminders.orEmpty().filter {
         val d = daysUntil(it.remindDate); d != null && d >= 0
     }.take(3)
 
@@ -386,11 +392,11 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard(Icons.Outlined.AccountBalanceWallet, "Баланс", "${balance.toLong()} ₸",
-                    if (balance >= 0) Pasture else Color(0xFFC62828), Modifier.weight(1f)) {
+                MetricCard(Icons.Outlined.AccountBalanceWallet, "Баланс", tengeOrDash(balance),
+                    if (isInDebt) Color(0xFFC62828) else Pasture, Modifier.weight(1f)) {
                     onTabChange("finance")
                 }
-                MetricCard(Icons.Outlined.Notifications, "Напомин.", upcoming.size.toString(),
+                MetricCard(Icons.Outlined.Notifications, "Напомин.", reminders?.size?.toString() ?: "—",
                     Ochre, Modifier.weight(1f)) { onTabChange("animals") }
             }
 
@@ -482,7 +488,7 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
                     VerticalDivider(Modifier.height(40.dp),
                         color = MaterialTheme.colorScheme.outline.copy(0.4f))
                     FinanceMini("Баланс", balance,
-                        if (balance >= 0) Pasture else Color(0xFFC62828))
+                        if (isInDebt) Color(0xFFC62828) else Pasture)
                 }
                 TextButton(onClick = { onTabChange("finance") },
                     modifier = Modifier.fillMaxWidth()) {
@@ -559,9 +565,9 @@ fun DashSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun FinanceMini(label: String, amount: Double, color: Color) {
+fun FinanceMini(label: String, amount: Double?, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${amount.toLong()} ₸",
+        Text(tengeOrDash(amount),
             style = MaterialTheme.typography.titleSmall,
             color = color, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.bodySmall,

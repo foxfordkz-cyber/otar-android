@@ -27,6 +27,13 @@ jobs:
           java-version: '21'
           cache: gradle
 
+      # Robolectric downloads its Android images itself, and Maven Central sometimes answers 429.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       # The app has to build from a clean clone: no local.properties, no keys.
       - name: Check that there are no Supabase keys
         run: |

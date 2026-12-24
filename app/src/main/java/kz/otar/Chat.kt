@@ -100,7 +100,7 @@ fun ChatScreen(chat: Chat, listing: Listing?, onBack: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                     listing?.let {
-                        Text("${it.price.toLong()} ₸",
+                        Text(formatTenge(it.price),
                             style = MaterialTheme.typography.bodySmall,
                             color = Cream.copy(alpha = 0.85f))
                     }
@@ -185,13 +185,16 @@ fun ChatScreen(chat: Chat, listing: Listing?, onBack: () -> Unit) {
                                 Supabase.client.from("messages").insert(
                                     Message(chatId = chat.id!!, text = text)
                                 )
-                                // обновляем превью диалога
-                                Supabase.client.from("chats").update({
-                                    set("last_message", text)
-                                    set("last_message_at", "now()")
-                                }) { filter { eq("id", chat.id) } }
+                                // уже отправлено: с оставшимся текстом его послали бы второй раз
                                 input = ""
-                                reload()
+                                refreshed {
+                                    // обновляем превью диалога
+                                    Supabase.client.from("chats").update({
+                                        set("last_message", text)
+                                        set("last_message_at", "now()")
+                                    }) { filter { eq("id", chat.id) } }
+                                    reload()
+                                }
                             } catch (_: Exception) {}
                             sending = false
                         }

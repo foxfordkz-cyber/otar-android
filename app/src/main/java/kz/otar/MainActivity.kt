@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -206,12 +207,12 @@ fun SignInScreen() {
 @Composable
 fun AddAnimalSheet(farmId: String, onDismiss: () -> Unit, onAdded: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var species   by remember { mutableStateOf("cow") }
-    var name      by remember { mutableStateOf("") }
-    var sex       by remember { mutableStateOf("female") }
-    var breed     by remember { mutableStateOf("") }
+    var species   by rememberSaveable { mutableStateOf("cow") }
+    var name      by rememberSaveable { mutableStateOf("") }
+    var sex       by rememberSaveable { mutableStateOf("female") }
+    var breed     by rememberSaveable { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
-    var birthDate by remember { mutableStateOf("") }
+    var birthDate by rememberSaveable { mutableStateOf("") }
     var saving    by remember { mutableStateOf(false) }
     var err       by remember { mutableStateOf<String?>(null) }
 
@@ -383,12 +384,6 @@ fun speciesLabel(species: String): String = when (species) {
     "goat"  -> "🐐 Коза"
     else    -> "🐾 $species"
 }
-fun millisToDate(millis: Long): String {
-    val cal = java.util.Calendar.getInstance()
-    cal.timeInMillis = millis
-    return "%04d-%02d-%02d".format(
-        cal.get(java.util.Calendar.YEAR),
-        cal.get(java.util.Calendar.MONTH) + 1,
-        cal.get(java.util.Calendar.DAY_OF_MONTH)
-    )
-}
+// календарь отдаёт полночь выбранного дня по UTC, поэтому и день берём по UTC
+fun millisToDate(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()

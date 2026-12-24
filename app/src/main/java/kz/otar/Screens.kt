@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +33,8 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.Calendar
 import androidx.compose.material.icons.outlined.Vaccines
 import androidx.compose.material.icons.outlined.Science
@@ -98,12 +102,12 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
     var farm          by remember { mutableStateOf<Farm?>(null) }
     var allAnimals    by remember { mutableStateOf<List<Animal>>(AnimalCache.load(context)) }
     var loading       by remember { mutableStateOf(AnimalCache.load(context).isEmpty()) }
-    var showForm      by remember { mutableStateOf(false) }
+    var showForm      by rememberSaveable { mutableStateOf(false) }
     var error         by remember { mutableStateOf<String?>(null) }
     var query         by remember { mutableStateOf("") }
     var speciesFilter by remember { mutableStateOf("all") }
     var statusFilter  by remember { mutableStateOf("all") }
-    var showReminders by remember { mutableStateOf(false) }
+    var showReminders by rememberSaveable { mutableStateOf(false) }
 
     val filtered = allAnimals.filter { a ->
         (speciesFilter == "all" || a.species == speciesFilter) &&
@@ -250,8 +254,8 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                     onAdded = {
                         showForm = false
                         scope.launch {
-                            reload(farm!!.id)
-                            snackbar.showSnackbar("Животное добавлено ✓")
+                            val isRefreshed = refreshed { reload(farm!!.id) }
+                            snackbar.showSnackbar(savedMessage("Животное добавлено", isRefreshed))
                         }
                     }
                 )
@@ -364,8 +368,8 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
     var current    by remember { mutableStateOf(cached?.healthStatus ?: "") }
     var saving     by remember { mutableStateOf(false) }
     var err        by remember { mutableStateOf<String?>(null) }
-    var showSell   by remember { mutableStateOf(false) }
-    var showEdit   by remember { mutableStateOf(false) }
+    var showSell   by rememberSaveable { mutableStateOf(false) }
+    var showEdit   by rememberSaveable { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var deleting   by remember { mutableStateOf(false) }
 
@@ -482,7 +486,7 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(16.dp))
-                AnimalPhoto(a)
+                AnimalPhoto(a, onUploaded = { url -> animal = animal?.copy(photoUrl = url) })
 
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -596,7 +600,8 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
         EditAnimalDialog(
             animal = a,
             onDismiss = { showEdit = false },
-            onSaved = {
+            onSaved = { saved ->
+                animal = saved
                 showEdit = false
                 scope.launch { snackbar.showSnackbar("Изменения сохранены ✓") }
             }
@@ -643,18 +648,25 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
 }
 
 // ─── ДИАЛОГ РЕДАКТИРОВАНИЯ ЖИВОТНОГО ──────────────────────────────────────────
+private val AnimalSaver = Saver<Animal, String>(
+    save = { Json.encodeToString(it) },
+    restore = { Json.decodeFromString<Animal>(it) }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: () -> Unit) {
+fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: (Animal) -> Unit) {
     val scope = rememberCoroutineScope()
-    var name   by remember { mutableStateOf(animal.name) }
-    var breed  by remember { mutableStateOf(animal.breed ?: "") }
-    var sex    by remember { mutableStateOf(animal.sex) }
-    var birth  by remember { mutableStateOf(animal.birthDate ?: "") }
+    // с чем открыли форму: карточка под ней за это время может обновиться
+    val opened = rememberSaveable(saver = AnimalSaver) { animal }
+    var name   by rememberSaveable { mutableStateOf(animal.name) }
+    var breed  by rememberSaveable { mutableStateOf(animal.breed ?: "") }
+    var sex    by rememberSaveable { mutableStateOf(animal.sex) }
+    var birth  by rememberSaveable { mutableStateOf(animal.birthDate ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var err    by remember { mutableStateOf<String?>(null) }
-    var tag    by remember { mutableStateOf(animal.tagNumber ?: "") }
+    var tag    by rememberSaveable { mutableStateOf(animal.tagNumber ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -733,14 +745,17 @@ fun EditAnimalDialog(animal: Animal, onDismiss: () -> Unit, onSaved: () -> Unit)
                     scope.launch {
                         saving = true; err = null
                         try {
-                            Supabase.client.from("animals").update({
-                                set("name", name.trim())
-                                set("breed", breed.trim().ifBlank { null })
-                                set("sex", sex)
-                                set("birth_date", birth.trim().ifBlank { null })
-                                set("tag_number", tag.trim().ifBlank { null })
-                            }) { filter { eq("id", animal.id!!) } }
-                            onSaved()
+                            val edited = opened.copy(
+                                name = name.trim(),
+                                breed = breed.trim().ifBlank { null },
+                                sex = sex,
+                                birthDate = birth.trim().ifBlank { null },
+                                tagNumber = tag.trim().ifBlank { null }
+                            )
+                            val saved = if (edited == opened) animal
+                                else saveAnimalEdits(Supabase.client, before = opened, after = edited)
+                            if (saved != null) onSaved(saved)
+                            else err = "Не сохранено: животное удалено или нет прав на изменение."
                         } catch (e: Exception) { err = e.message }
                         saving = false
                     }
@@ -778,7 +793,7 @@ fun VetPassport(animal: Animal) {
     val animalId = animal.id ?: ""
     val scope = rememberCoroutineScope()
     var records  by remember { mutableStateOf<List<VetRecord>>(emptyList()) }
-    var showForm by remember { mutableStateOf(false) }
+    var showForm by rememberSaveable { mutableStateOf(false) }
     var loading  by remember { mutableStateOf(true) }
     var err      by remember { mutableStateOf<String?>(null) }
 
@@ -893,10 +908,16 @@ fun VetPassport(animal: Animal) {
         if (showForm) {
             AddVetForm(animalId = animalId, onAdded = {
                 showForm = false
-                scope.launch { reload() }
+                scope.launch {
+                    err = if (refreshed { reload() }) null
+                    else savedMessage("Запись сохранена", isRefreshed = false)
+                }
             })
         }
-
+        err?.let {
+            Text(it, color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+        }
 
 
         when {
@@ -979,11 +1000,11 @@ fun ReadinessRow(label: String, done: Boolean) {
 @Composable
 fun AddVetForm(animalId: String, onAdded: () -> Unit)  {
     val scope = rememberCoroutineScope()
-    var type        by remember { mutableStateOf("vaccine") }
-    var title       by remember { mutableStateOf("") }
-    var medicine    by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var date        by remember { mutableStateOf(today()) }
+    var type        by rememberSaveable { mutableStateOf("vaccine") }
+    var title       by rememberSaveable { mutableStateOf("") }
+    var medicine    by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var date        by rememberSaveable { mutableStateOf(today()) }
     var saving      by remember { mutableStateOf(false) }
     var err         by remember { mutableStateOf<String?>(null) }
 
@@ -1039,6 +1060,8 @@ fun AddVetForm(animalId: String, onAdded: () -> Unit)  {
                 shape = MaterialTheme.shapes.medium,
                 onClick = {
                     if (title.isBlank()) { err = "Впиши название"; return@Button }
+                    val recordDate = parseDate(date)?.toString()
+                    if (recordDate == null) { err = DATE_HINT; return@Button }
                     scope.launch {
                         saving = true; err = null
                         try {
@@ -1047,7 +1070,7 @@ fun AddVetForm(animalId: String, onAdded: () -> Unit)  {
                                     title = title.trim(),
                                     description = description.trim().ifBlank { null },
                                     medicineName = medicine.trim().ifBlank { null },
-                                    recordDate = date.trim())
+                                    recordDate = recordDate)
                             )
                             onAdded()
                         } catch (e: Exception) { err = e.message }

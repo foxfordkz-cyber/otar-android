@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,10 +66,10 @@ fun MarketScreen() {
     var loading       by remember { mutableStateOf(MarketCache.load(context).isEmpty()) }
     var err           by remember { mutableStateOf<String?>(null) }
     var selected      by remember { mutableStateOf<Listing?>(null) }
-    var showNew       by remember { mutableStateOf(false) }
+    var showNew       by rememberSaveable { mutableStateOf(false) }
     var showFilters   by remember { mutableStateOf(false) }
     var showFavorites by remember { mutableStateOf(false) }
-    var showMine      by remember { mutableStateOf(false) }
+    var showMine      by rememberSaveable { mutableStateOf(false) }
     var reloadKey     by remember { mutableStateOf(0) }
     var docsOnly by remember { mutableStateOf(false) }
     var minAge   by remember { mutableStateOf("") }
@@ -109,8 +110,10 @@ fun MarketScreen() {
         loading = false
     }
 
-    val minP = minPrice.toDoubleOrNull()
-    val maxP = maxPrice.toDoubleOrNull()
+    val minP = parseDecimal(minPrice)
+    val maxP = parseDecimal(maxPrice)
+    val minW = parseDecimal(minWeight)
+    val maxW = parseDecimal(maxWeight)
     val filtered = allListings
         .filter { l ->
             (speciesF == "all" || l.displaySpecies() == speciesF) &&
@@ -120,8 +123,8 @@ fun MarketScreen() {
                     (maxP == null || l.price <= maxP) &&
                     (minAge.toIntOrNull() == null || (l.ageMonths ?: 0) >= minAge.toInt()) &&
                     (maxAge.toIntOrNull() == null || (l.ageMonths ?: Int.MAX_VALUE) <= maxAge.toInt()) &&
-                    (minWeight.toDoubleOrNull() == null || (l.weightKg ?: 0.0) >= minWeight.toDouble()) &&
-                    (maxWeight.toDoubleOrNull() == null || (l.weightKg ?: Double.MAX_VALUE) <= maxWeight.toDouble()) &&
+                    (minW == null || (l.weightKg ?: 0.0) >= minW) &&
+                    (maxW == null || (l.weightKg ?: Double.MAX_VALUE) <= maxW) &&
                     (!docsOnly || l.hasTag || l.hasVaccine || l.hasPassport) &&
                     (query.isBlank() ||
                             l.displayTitle().contains(query, ignoreCase = true) ||
@@ -232,7 +235,7 @@ fun MarketScreen() {
                 if (breedF  != "all") item { ActiveTag(breedF)  { breedF  = "all" } }
                 if (regionF != "all") item { ActiveTag(regionF) { regionF = "all" } }
                 if (minP != null || maxP != null) item {
-                    ActiveTag("${minP?.toLong() ?: 0}–${maxP?.toLong() ?: "∞"} ₸") {
+                    ActiveTag("${decimalText(minP ?: 0.0)}–${maxP?.let { decimalText(it) } ?: "∞"} ₸") {
                         minPrice = ""; maxPrice = "" } }
             }
             Spacer(Modifier.height(4.dp))
@@ -404,11 +407,11 @@ fun FiltersSheet(
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = minPrice,
-                    onValueChange = { onMin(it.filter { c -> c.isDigit() }) },
+                    onValueChange = { onMin(decimalInput(it)) },
                     label = { Text("от") }, singleLine = true,
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
                 OutlinedTextField(value = maxPrice,
-                    onValueChange = { onMax(it.filter { c -> c.isDigit() }) },
+                    onValueChange = { onMax(decimalInput(it)) },
                     label = { Text("до") }, singleLine = true,
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
             }
@@ -433,11 +436,11 @@ fun FiltersSheet(
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = minWeight,
-                    onValueChange = { onMinWeight(it.filter { c -> c.isDigit() }) },
+                    onValueChange = { onMinWeight(decimalInput(it)) },
                     label = { Text("от") }, singleLine = true,
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
                 OutlinedTextField(value = maxWeight,
-                    onValueChange = { onMaxWeight(it.filter { c -> c.isDigit() }) },
+                    onValueChange = { onMaxWeight(decimalInput(it)) },
                     label = { Text("до") }, singleLine = true,
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
             }
@@ -535,7 +538,7 @@ fun ListingGridCard(l: Listing, isFav: Boolean, onClick: () -> Unit, onToggleFav
                 }
             }
             Column(Modifier.padding(10.dp)) {
-                Text("${l.price.toLong()} ₸",
+                Text(formatTenge(l.price),
                     style = MaterialTheme.typography.titleMedium,
                     color = Ochre, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
@@ -646,7 +649,7 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
         }
 
         Column(Modifier.padding(20.dp)) {
-            Text("${listing.price.toLong()} ₸",
+            Text(formatTenge(listing.price),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold, color = Ochre)
             Spacer(Modifier.height(16.dp))
@@ -708,7 +711,7 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                     listing.displaySex()?.let {
                         SpecRow("Пол", if (it == "male") "самец" else "самка") }
                     listing.ageMonths?.let { SpecRow("Возраст", "$it мес.") }
-                    listing.weightKg?.let { SpecRow("Вес", "${it.toLong()} кг") }
+                    listing.weightKg?.let { SpecRow("Вес", "${decimalText(it)} кг") }
                     listing.headCount?.let { if (it > 1) SpecRow("Количество", "$it голов") }
                 }
             }
@@ -800,9 +803,9 @@ fun SpecRow(label: String, value: String) {
 @Composable
 fun SellDialog(animal: Animal, onDismiss: () -> Unit, onSold: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var price       by remember { mutableStateOf("") }
-    var phone       by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    var price       by rememberSaveable { mutableStateOf("") }
+    var phone       by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
     var saving      by remember { mutableStateOf(false) }
     var err         by remember { mutableStateOf<String?>(null) }
 
@@ -813,7 +816,7 @@ fun SellDialog(animal: Animal, onDismiss: () -> Unit, onSold: () -> Unit) {
                 Text("${speciesLabel(animal.species)} · ${animal.name}",
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(value = price,
-                    onValueChange = { price = it.filter { c -> c.isDigit() } },
+                    onValueChange = { price = decimalInput(it) },
                     label = { Text("Цена, ₸") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     shape = MaterialTheme.shapes.medium)
@@ -831,7 +834,7 @@ fun SellDialog(animal: Animal, onDismiss: () -> Unit, onSold: () -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = !saving, onClick = {
-                val p = price.toDoubleOrNull()
+                val p = parseDecimal(price)
                 if (p == null || p <= 0) { err = "Впиши цену"; return@TextButton }
                 scope.launch {
                     saving = true; err = null
