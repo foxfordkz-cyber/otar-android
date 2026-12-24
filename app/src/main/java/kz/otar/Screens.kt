@@ -250,8 +250,8 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                     onAdded = {
                         showForm = false
                         scope.launch {
-                            reload(farm!!.id)
-                            snackbar.showSnackbar("Животное добавлено ✓")
+                            val isRefreshed = refreshed { reload(farm!!.id) }
+                            snackbar.showSnackbar(savedMessage("Животное добавлено", isRefreshed))
                         }
                     }
                 )
@@ -899,10 +899,16 @@ fun VetPassport(animal: Animal) {
         if (showForm) {
             AddVetForm(animalId = animalId, onAdded = {
                 showForm = false
-                scope.launch { reload() }
+                scope.launch {
+                    err = if (refreshed { reload() }) null
+                    else savedMessage("Запись сохранена", isRefreshed = false)
+                }
             })
         }
-
+        err?.let {
+            Text(it, color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+        }
 
 
         when {

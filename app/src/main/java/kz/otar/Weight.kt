@@ -116,8 +116,8 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                                     )
                                     weightInput = ""; noteInput = ""
                                     showForm = false
-                                    reload()
-                                    snackbar.showSnackbar("Вес сохранён ✓")
+                                    val isRefreshed = refreshed { reload() }
+                                    snackbar.showSnackbar(savedMessage("Вес сохранён", isRefreshed))
                                 } catch (e: Exception) {
                                     snackbar.showSnackbar("Ошибка: ${e.message}")
                                 }

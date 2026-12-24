@@ -115,8 +115,8 @@ fun BreedingSection(animal: Animal, snackbar: SnackbarHostState) {
                                     Supabase.client.from("breeding_records").update(
                                         mapOf("actual_birth" to today())
                                     ) { filter { eq("id", r.id!!) } }
-                                    reload()
-                                    snackbar.showSnackbar("Отёл зафиксирован ✓")
+                                    val isRefreshed = refreshed { reload() }
+                                    snackbar.showSnackbar(savedMessage("Отёл зафиксирован", isRefreshed))
                                 } catch (e: Exception) {
                                     snackbar.showSnackbar("Ошибка: ${e.message}")
                                 }
@@ -176,8 +176,8 @@ fun BreedingSection(animal: Animal, snackbar: SnackbarHostState) {
                                     )
                                     matingDate = today(); notes = ""
                                     showForm = false
-                                    reload()
-                                    snackbar.showSnackbar("Случка записана ✓")
+                                    val isRefreshed = refreshed { reload() }
+                                    snackbar.showSnackbar(savedMessage("Случка записана", isRefreshed))
                                 } catch (e: Exception) {
                                     snackbar.showSnackbar("Ошибка: ${e.message}")
                                 }
