@@ -1060,6 +1060,8 @@ fun AddVetForm(animalId: String, onAdded: () -> Unit)  {
                 shape = MaterialTheme.shapes.medium,
                 onClick = {
                     if (title.isBlank()) { err = "Впиши название"; return@Button }
+                    val recordDate = parseDate(date)?.toString()
+                    if (recordDate == null) { err = DATE_HINT; return@Button }
                     scope.launch {
                         saving = true; err = null
                         try {
@@ -1068,7 +1070,7 @@ fun AddVetForm(animalId: String, onAdded: () -> Unit)  {
                                     title = title.trim(),
                                     description = description.trim().ifBlank { null },
                                     medicineName = medicine.trim().ifBlank { null },
-                                    recordDate = date.trim())
+                                    recordDate = recordDate)
                             )
                             onAdded()
                         } catch (e: Exception) { err = e.message }

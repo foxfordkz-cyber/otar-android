@@ -13,39 +13,25 @@ import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import java.time.LocalDate
+import java.time.Period
+import java.time.temporal.ChronoUnit
 import androidx.compose.ui.graphics.Color
 
 // ─── РАСЧЁТ ВОЗРАСТА ────────────────────────────────────────────────────────
-fun calcAge(birthDateStr: String?): String {
-    if (birthDateStr.isNullOrBlank()) return ""
-    return try {
-        val parts = birthDateStr.split("-")
-        val birthYear  = parts[0].toInt()
-        val birthMonth = parts[1].toInt()
-        val birthDay   = parts[2].toInt()
-        val now = Calendar.getInstance()
-        var years  = now.get(Calendar.YEAR)  - birthYear
-        var months = now.get(Calendar.MONTH) + 1 - birthMonth
-        if (months < 0) { years--; months += 12 }
-        when {
-            years > 0  -> "$years л. $months мес."
-            months > 0 -> "$months мес."
-            else       -> "< 1 мес."
-        }
-    } catch (_: Exception) { "" }
+fun calcAge(birthDateStr: String?, today: LocalDate = LocalDate.now()): String {
+    val birth = birthDateStr?.let(::parseDate) ?: return ""
+    if (birth > today) return ""
+    val age = Period.between(birth, today)
+    return when {
+        age.years > 0  -> "${age.years} л. ${age.months} мес."
+        age.months > 0 -> "${age.months} мес."
+        else           -> "< 1 мес."
+    }
 }
 
-fun daysUntil(dateStr: String): Int? {
-    return try {
-        val parts = dateStr.split("-")
-        val target = Calendar.getInstance()
-        target.set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt())
-        val now = Calendar.getInstance()
-        val diff = target.timeInMillis - now.timeInMillis
-        (diff / (1000 * 60 * 60 * 24)).toInt()
-    } catch (_: Exception) { null }
-}
+fun daysUntil(dateStr: String, today: LocalDate = LocalDate.now()): Int? =
+    parseDate(dateStr)?.let { ChronoUnit.DAYS.between(today, it).toInt() }
 
 // ─── СЕКЦИЯ РАЗМНОЖЕНИЯ В КАРТОЧКЕ ──────────────────────────────────────────
 @Composable
@@ -143,7 +129,8 @@ fun BreedingSection(animal: Animal, snackbar: SnackbarHostState) {
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
                     )
-                    val expected = calcExpectedBirth(matingDate, animal.species)
+                    val mating = parseDate(matingDate)?.toString()
+                    val expected = mating?.let { calcExpectedBirth(it, animal.species) }.orEmpty()
                     if (expected.isNotBlank()) {
                         Text("Ожидаемый отёл: $expected " +
                                 "(через ${daysUntil(expected) ?: "?"} дн.)",
@@ -163,15 +150,17 @@ fun BreedingSection(animal: Animal, snackbar: SnackbarHostState) {
                         shape = MaterialTheme.shapes.medium,
                         onClick = {
                             scope.launch {
+                                if (mating == null) {
+                                    snackbar.showSnackbar(DATE_HINT)
+                                    return@launch
+                                }
                                 saving = true
                                 try {
                                     Supabase.client.from("breeding_records").insert(
                                         BreedingRecord(
                                             animalId = animal.id!!,
-                                            matingDate = matingDate.trim(),
-                                            expectedBirth = calcExpectedBirth(
-                                                matingDate.trim(), animal.species
-                                            ).ifBlank { null },
+                                            matingDate = mating,
+                                            expectedBirth = expected.ifBlank { null },
                                             notes = notes.trim().ifBlank { null }
                                         )
                                     )

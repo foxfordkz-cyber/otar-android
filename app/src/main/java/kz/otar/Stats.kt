@@ -390,7 +390,7 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
                     if (balance >= 0) Pasture else Color(0xFFC62828), Modifier.weight(1f)) {
                     onTabChange("finance")
                 }
-                MetricCard(Icons.Outlined.Notifications, "Напомин.", upcoming.size.toString(),
+                MetricCard(Icons.Outlined.Notifications, "Напомин.", reminders.size.toString(),
                     Ochre, Modifier.weight(1f)) { onTabChange("animals") }
             }
 

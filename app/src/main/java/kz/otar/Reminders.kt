@@ -67,6 +67,7 @@ fun RemindersScreen(onBack: () -> Unit) {
     var showForm by rememberSaveable { mutableStateOf(false) }
     var titleInput by rememberSaveable { mutableStateOf("") }
     var dateInput  by rememberSaveable { mutableStateOf(today()) }
+    var dateError by remember { mutableStateOf(false) }
     var saving  by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableStateOf(0) }
 
@@ -202,8 +203,10 @@ fun RemindersScreen(onBack: () -> Unit) {
                             shape = MaterialTheme.shapes.medium
                         )
                         OutlinedTextField(
-                            value = dateInput, onValueChange = { dateInput = it },
+                            value = dateInput, onValueChange = { dateInput = it; dateError = false },
                             label = { Text("Дата (ГГГГ-ММ-ДД)") }, singleLine = true,
+                            isError = dateError,
+                            supportingText = if (dateError) { { Text(DATE_HINT) } } else null,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             shape = MaterialTheme.shapes.medium
                         )
@@ -214,6 +217,8 @@ fun RemindersScreen(onBack: () -> Unit) {
                         enabled = !saving,
                         onClick = {
                             if (titleInput.isBlank()) return@TextButton
+                            val date = parseDate(dateInput)?.toString()
+                            if (date == null) { dateError = true; return@TextButton }
                             scope.launch {
                                 saving = true
                                 try {
@@ -221,15 +226,15 @@ fun RemindersScreen(onBack: () -> Unit) {
                                         Reminder(
                                             farmId = farm!!.id,
                                             title = titleInput.trim(),
-                                            remindDate = dateInput.trim()
+                                            remindDate = date
                                         )
                                     )
                                     // ставим системное уведомление
-                                    dateToMillis9am(dateInput.trim())?.let { millis ->
+                                    dateToMillis9am(date)?.let { millis ->
                                         if (millis > System.currentTimeMillis()) {
                                             scheduleReminder(
                                                 context,
-                                                id = (titleInput + dateInput).hashCode(),
+                                                id = (titleInput + date).hashCode(),
                                                 title = "Otar · напоминание",
                                                 text = titleInput.trim(),
                                                 atMillis = millis

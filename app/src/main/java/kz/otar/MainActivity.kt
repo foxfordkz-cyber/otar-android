@@ -384,12 +384,6 @@ fun speciesLabel(species: String): String = when (species) {
     "goat"  -> "🐐 Коза"
     else    -> "🐾 $species"
 }
-fun millisToDate(millis: Long): String {
-    val cal = java.util.Calendar.getInstance()
-    cal.timeInMillis = millis
-    return "%04d-%02d-%02d".format(
-        cal.get(java.util.Calendar.YEAR),
-        cal.get(java.util.Calendar.MONTH) + 1,
-        cal.get(java.util.Calendar.DAY_OF_MONTH)
-    )
-}
+// календарь отдаёт полночь выбранного дня по UTC, поэтому и день берём по UTC
+fun millisToDate(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
