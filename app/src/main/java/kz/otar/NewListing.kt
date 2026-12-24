@@ -53,7 +53,10 @@ fun NewListingScreen(
     var breed       by rememberSaveable { mutableStateOf(existing?.breed ?: "") }
     var price       by rememberSaveable { mutableStateOf(existing?.price?.let { decimalText(it) } ?: "") }
     var phone       by rememberSaveable { mutableStateOf(existing?.contactPhone ?: "") }
-    var region      by rememberSaveable { mutableStateOf(existing?.region ?: KZ_REGIONS.first()) }
+    // объявление из карточки животного приходит без области, при правке её не придумываем
+    var region      by rememberSaveable {
+        mutableStateOf(if (isEdit) existing?.region else KZ_REGIONS.first())
+    }
     var age         by rememberSaveable { mutableStateOf(existing?.ageMonths?.toString() ?: "") }
     var weight      by rememberSaveable { mutableStateOf(existing?.weightKg?.let { decimalText(it) } ?: "") }
     var headCount   by rememberSaveable { mutableStateOf(existing?.headCount?.toString() ?: "1") }
