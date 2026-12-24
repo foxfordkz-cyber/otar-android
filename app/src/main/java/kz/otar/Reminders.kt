@@ -138,7 +138,7 @@ fun RemindersScreen(onBack: () -> Unit) {
                     Column {
                         Text("🔔 Напоминания",
                             style = MaterialTheme.typography.headlineSmall, color = Cream)
-                        Text("${active.size} активных",
+                        Text(counted(active.size, "активное", "активных", "активных"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Cream.copy(alpha = 0.8f))
                     }

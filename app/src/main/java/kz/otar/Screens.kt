@@ -177,9 +177,10 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                     Column {
                         Text(farm?.name ?: "Otar",
                             style = MaterialTheme.typography.headlineSmall, color = Cream)
+                        val attention = allAnimals.count { it.healthStatus != "healthy" }
                         Text(
-                            "${allAnimals.size} голов · " +
-                                    "${allAnimals.count { it.healthStatus != "healthy" }} требуют внимания",
+                            counted(allAnimals.size, "голова", "головы", "голов") + " · " +
+                                    counted(attention, "требует", "требуют", "требуют") + " внимания",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Cream.copy(alpha = 0.8f)
                         )

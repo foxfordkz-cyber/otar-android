@@ -168,7 +168,8 @@ fun MarketScreen() {
                 verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text("Маркет", style = MaterialTheme.typography.headlineSmall, color = Cream)
-                    Text("${filtered.size} из ${allListings.size} объявлений",
+                    Text("${filtered.size} из " +
+                            counted(allListings.size, "объявления", "объявлений", "объявлений"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cream.copy(alpha = 0.8f))
                 }
@@ -711,7 +712,7 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                     sexLabel(listing.displaySex())?.let { SpecRow("Пол", it) }
                     listing.ageMonths?.let { SpecRow("Возраст", "$it мес.") }
                     listing.weightKg?.let { SpecRow("Вес", "${decimalText(it)} кг") }
-                    listing.headCount?.let { if (it > 1) SpecRow("Количество", "$it голов") }
+                    listing.headCount?.let { if (it > 1) SpecRow("Количество", counted(it, "голова", "головы", "голов")) }
                 }
             }
 

@@ -45,7 +45,8 @@ class DatesTest {
         assertEquals("< 1 мес.", calcAge("2026-02-11", today))
         assertEquals("1 мес.", calcAge("2026-02-10", today))
         assertEquals("11 мес.", calcAge("2025-03-11", today))
-        assertEquals("1 л. 0 мес.", calcAge("2025-03-10", today))
+        assertEquals("1 г. 0 мес.", calcAge("2025-03-10", today))
+        assertEquals("5 л. 1 мес.", calcAge("2021-02-10", today))
     }
 
     @Test

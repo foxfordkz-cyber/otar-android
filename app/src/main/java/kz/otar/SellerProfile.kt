@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 
-// "2026-03-15T..." → "марте 2026"
+// "2026-03-15T..." → "марта 2026", на экране «на Otar с марта 2026»
 fun formatJoinDate(iso: String?): String? {
     if (iso.isNullOrBlank()) return null
     return try {
@@ -34,8 +34,8 @@ fun formatJoinDate(iso: String?): String? {
         val year = p[0]
         val month = p[1].toInt()
         val months = listOf(
-            "январе", "феврале", "марте", "апреле", "мае", "июне",
-            "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"
+            "января", "февраля", "марта", "апреля", "мая", "июня",
+            "июля", "августа", "сентября", "октября", "ноября", "декабря"
         )
         "${months[month - 1]} $year"
     } catch (_: Exception) { null }
@@ -136,7 +136,7 @@ fun SellerProfileScreen(
             Icon(Icons.Outlined.Inventory2, contentDescription = null,
                 tint = Pasture, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("${listings.size} активных объявлений",
+            Text(counted(listings.size, "активное объявление", "активных объявления", "активных объявлений"),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold)
