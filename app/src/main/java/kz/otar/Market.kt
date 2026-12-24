@@ -724,7 +724,8 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                 Text(it, style = MaterialTheme.typography.bodyLarge, color = Bark)
             }
 
-            listing.contactPhone?.let { phone ->
+            val canChat = listing.sellerId != null && listing.sellerId != myId
+            if (canChat || listing.contactPhone != null) {
                 Spacer(Modifier.height(24.dp))
                 Text("Связаться с продавцом",
                     style = MaterialTheme.typography.titleSmall,
@@ -733,7 +734,7 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
 
                 // написать в чате (только для чужого объявления)
-                if (listing.sellerId != null && listing.sellerId != myId) {
+                if (canChat) {
                     Button(
                         onClick = {
                             scope.launch {
@@ -756,32 +757,34 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-                        },
-                        modifier = Modifier.weight(1f).height(50.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Pasture, contentColor = Cream)
-                    ) { Text("📞 Позвонить") }
-                    Button(
-                        onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://wa.me/${whatsAppNumber(phone)}")))
-                        },
-                        modifier = Modifier.weight(1f).height(50.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF25D366), contentColor = Cream)
-                    ) { Text("WhatsApp") }
+                listing.contactPhone?.let { phone ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                            },
+                            modifier = Modifier.weight(1f).height(50.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Pasture, contentColor = Cream)
+                        ) { Text("📞 Позвонить") }
+                        Button(
+                            onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://wa.me/${whatsAppNumber(phone)}")))
+                            },
+                            modifier = Modifier.weight(1f).height(50.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF25D366), contentColor = Cream)
+                        ) { Text("WhatsApp") }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("📞 $phone",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("📞 $phone",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(32.dp))
         }
