@@ -769,9 +769,8 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                     ) { Text("📞 Позвонить") }
                     Button(
                         onClick = {
-                            val clean = phone.filter { it.isDigit() }
                             context.startActivity(Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://wa.me/$clean")))
+                                Uri.parse("https://wa.me/${whatsAppNumber(phone)}")))
                         },
                         modifier = Modifier.weight(1f).height(50.dp),
                         shape = MaterialTheme.shapes.medium,
