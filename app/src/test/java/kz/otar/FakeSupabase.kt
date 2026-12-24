@@ -13,6 +13,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -30,6 +31,7 @@ class FakeSupabase {
 
     private val tables = mutableMapOf<String, MutableList<JsonObject>>()
     private val log = mutableListOf<Write>()
+    private val refused = mutableSetOf<String>()
     private var lastId = 0
 
     // какие запросы не доходят до сервера, как при пропавшей сети
@@ -37,20 +39,27 @@ class FakeSupabase {
     var offline: (method: String, table: String) -> Boolean = { _, _ -> false }
 
     val client: SupabaseClient = createSupabaseClient("https://example.supabase.co", "test-key") {
-        httpEngine = MockEngine { request ->
-            val method = request.method.value
-            val table = request.url.encodedPath.substringAfterLast('/')
-            if (offline(method, table)) throw IOException("no network")
-            val conditions = request.url.parameters.entries().mapNotNull { (column, values) ->
-                values.first().takeIf { it.startsWith("eq.") }?.let { column to it.removePrefix("eq.") }
+        httpEngine = MockEngine.create {
+            // ответ приходит в том же потоке, поэтому экран не меняется из-за спины теста
+            dispatcher = Dispatchers.Unconfined
+            addHandler { request ->
+                val method = request.method.value
+                val table = request.url.encodedPath.substringAfterLast('/')
+                if (offline(method, table)) {
+                    refuse(table)
+                    throw IOException("no network")
+                }
+                val conditions = request.url.parameters.entries().mapNotNull { (column, values) ->
+                    values.first().takeIf { it.startsWith("eq.") }?.let { column to it.removePrefix("eq.") }
+                }
+                val rows = handle(method, table, request.body.toByteArray().decodeToString(), conditions)
+                val wantsRows = method == "GET" ||
+                    request.headers.getAll("Prefer").orEmpty().any { "return=representation" in it }
+                respond(
+                    if (wantsRows) JsonArray(rows).toString() else "",
+                    headers = headersOf(HttpHeaders.ContentType, "application/json")
+                )
             }
-            val rows = handle(method, table, request.body.toByteArray().decodeToString(), conditions)
-            val wantsRows = method == "GET" ||
-                request.headers.getAll("Prefer").orEmpty().any { "return=representation" in it }
-            respond(
-                if (wantsRows) JsonArray(rows).toString() else "",
-                headers = headersOf(HttpHeaders.ContentType, "application/json")
-            )
         }
         install(Auth) { minimalConfig() }
         install(Postgrest)
@@ -79,6 +88,28 @@ class FakeSupabase {
     // что приложение записало в таблицу, по порядку
     @Synchronized
     fun writes(table: String): List<Write> = log.filter { it.table == table }
+
+    @Synchronized
+    private fun refuse(table: String) {
+        refused += table
+    }
+
+    // был ли запрос к таблице, который не дошёл до сервера
+    @Synchronized
+    fun wasRefused(table: String) = table in refused
+
+    // правки в обход приложения: то же самое делает другой телефон
+    @Synchronized
+    fun change(table: String, id: String, change: String) =
+        tables.getValue(table).replaceAll { row ->
+            if (row["id"]?.jsonPrimitive?.content != id) row
+            else JsonObject(row + Json.parseToJsonElement(change).jsonObject)
+        }
+
+    @Synchronized
+    fun remove(table: String, id: String) {
+        tables.getValue(table).removeAll { it["id"]?.jsonPrimitive?.content == id }
+    }
 
     @Synchronized
     private fun handle(
