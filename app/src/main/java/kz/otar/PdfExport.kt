@@ -79,7 +79,7 @@ fun buildFarmReportPdf(
         newPageIfNeeded(16f)
         canvas.drawText(a.name.take(20), margin, y, textPaint)
         canvas.drawText(speciesLabel(a.species).substringAfter(" "), margin + 150f, y, textPaint)
-        canvas.drawText(if (a.sex == "male") "самец" else "самка", margin + 240f, y, textPaint)
+        canvas.drawText(sexLabel(a.sex) ?: "—", margin + 240f, y, textPaint)
         canvas.drawText((a.breed ?: "—").take(16), margin + 300f, y, textPaint)
         canvas.drawText(statusOf(a.healthStatus).label, margin + 410f, y, textPaint)
         y += 16f

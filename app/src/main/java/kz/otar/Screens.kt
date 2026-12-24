@@ -333,7 +333,7 @@ fun AnimalCard(a: Animal, onClick: () -> Unit) {
                 Text(
                     listOfNotNull(
                         speciesLabel(a.species).substringAfter(" "),
-                        if (a.sex == "male") "самец" else "самка",
+                        sexLabel(a.sex),
                         a.breed
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -453,7 +453,7 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
                         Text(
                             listOfNotNull(
                                 speciesLabel(a.species).substringAfter(" "),
-                                if (a.sex == "male") "самец" else "самка",
+                                sexLabel(a.sex),
                                 a.breed
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant

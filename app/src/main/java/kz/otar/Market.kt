@@ -708,8 +708,7 @@ fun ListingDetailScreen(listing: Listing, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     SpecRow("Вид", listing.displaySpecies()?.let { speciesLabel(it) } ?: "—")
                     listing.displayBreed()?.let { SpecRow("Порода", it) }
-                    listing.displaySex()?.let {
-                        SpecRow("Пол", if (it == "male") "самец" else "самка") }
+                    sexLabel(listing.displaySex())?.let { SpecRow("Пол", it) }
                     listing.ageMonths?.let { SpecRow("Возраст", "$it мес.") }
                     listing.weightKg?.let { SpecRow("Вес", "${decimalText(it)} кг") }
                     listing.headCount?.let { if (it > 1) SpecRow("Количество", "$it голов") }
