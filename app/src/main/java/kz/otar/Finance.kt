@@ -105,15 +105,15 @@ fun FinanceScreen() {
                     Spacer(Modifier.height(12.dp))
                     Text("Баланс", style = MaterialTheme.typography.bodyMedium,
                         color = Cream.copy(alpha = 0.8f))
-                    Text("${balance.toLong()} ₸",
+                    Text(formatTenge(balance),
                         style = MaterialTheme.typography.headlineMedium,
                         color = Cream, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("↑ ${income.toLong()} ₸",
+                        Text("↑ ${formatTenge(income)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFB8E6C0))
-                        Text("↓ ${expense.toLong()} ₸",
+                        Text("↓ ${formatTenge(expense)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFF5C0BC))
                     }
@@ -189,7 +189,7 @@ fun FinanceScreen() {
                                             Text("${cat?.emoji ?: "💵"} ${cat?.label ?: catKey}",
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurface)
-                                            Text("${sum.toLong()} ₸",
+                                            Text(formatTenge(sum),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = if (isIncome) Pasture
@@ -236,7 +236,7 @@ fun FinanceScreen() {
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Text(
-                                    (if (isIncome) "+" else "−") + "${r.amount.toLong()} ₸",
+                                    (if (isIncome) "+" else "−") + formatTenge(r.amount),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isIncome) Pasture else Color(0xFFC62828)
@@ -312,7 +312,7 @@ fun AddFinanceDialog(
 
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = { amount = it.filter { c -> c.isDigit() } },
+                    onValueChange = { amount = decimalInput(it) },
                     label = { Text("Сумма, ₸") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     shape = MaterialTheme.shapes.medium
@@ -331,7 +331,7 @@ fun AddFinanceDialog(
             TextButton(
                 enabled = !saving,
                 onClick = {
-                    val a = amount.toDoubleOrNull()
+                    val a = parseDecimal(amount)
                     if (a == null || a <= 0) { err = "Впиши сумму"; return@TextButton }
                     val cat = finCatOf(category) ?: return@TextButton
                     scope.launch {

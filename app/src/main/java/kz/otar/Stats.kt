@@ -386,7 +386,7 @@ fun DashboardScreen(onOpenAnimal: (Animal) -> Unit, onTabChange: (String) -> Uni
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard(Icons.Outlined.AccountBalanceWallet, "Баланс", "${balance.toLong()} ₸",
+                MetricCard(Icons.Outlined.AccountBalanceWallet, "Баланс", formatTenge(balance),
                     if (balance >= 0) Pasture else Color(0xFFC62828), Modifier.weight(1f)) {
                     onTabChange("finance")
                 }
@@ -561,7 +561,7 @@ fun DashSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun FinanceMini(label: String, amount: Double, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${amount.toLong()} ₸",
+        Text(formatTenge(amount),
             style = MaterialTheme.typography.titleSmall,
             color = color, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.bodySmall,

@@ -100,7 +100,7 @@ fun ChatScreen(chat: Chat, listing: Listing?, onBack: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                     listing?.let {
-                        Text("${it.price.toLong()} ₸",
+                        Text(formatTenge(it.price),
                             style = MaterialTheme.typography.bodySmall,
                             color = Cream.copy(alpha = 0.85f))
                     }

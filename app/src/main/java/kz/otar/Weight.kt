@@ -57,7 +57,7 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                     val prev = if (records.size > 1) records[records.size - 2] else null
                     val gain = prev?.let { last.weightKg - it.weightKg }
                     Text(
-                        "${last.weightKg} кг" + (gain?.let {
+                        "${decimalText(last.weightKg)} кг" + (gain?.let {
                             val sign = if (it >= 0) "+" else ""
                             "  $sign${"%.1f".format(it)} от прошлого"
                         } ?: ""),
@@ -86,7 +86,7 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                 Column(Modifier.padding(14.dp)) {
                     OutlinedTextField(
                         value = weightInput,
-                        onValueChange = { weightInput = it.filter { c -> c.isDigit() || c == '.' } },
+                        onValueChange = { weightInput = decimalInput(it) },
                         label = { Text("Вес, кг") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
@@ -98,11 +98,11 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                         shape = MaterialTheme.shapes.medium
                     )
                     Button(
-                        enabled = !saving && weightInput.isNotBlank(),
+                        enabled = !saving && (parseDecimal(weightInput) ?: 0.0) > 0,
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp),
                         shape = MaterialTheme.shapes.medium,
                         onClick = {
-                            val w = weightInput.toDoubleOrNull() ?: return@Button
+                            val w = parseDecimal(weightInput)?.takeIf { it > 0 } ?: return@Button
                             scope.launch {
                                 saving = true
                                 try {
@@ -149,9 +149,9 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
                         WeightStat("Мин",
-                            "${records.minOf { it.weightKg }.toLong()} кг")
+                            "${decimalText(records.minOf { it.weightKg })} кг")
                         WeightStat("Макс",
-                            "${records.maxOf { it.weightKg }.toLong()} кг")
+                            "${decimalText(records.maxOf { it.weightKg })} кг")
                         WeightStat("Средний",
                             "${"%.0f".format(records.sumOf { it.weightKg } / records.size)} кг")
                     }
@@ -169,7 +169,7 @@ fun WeightSection(animalId: String, snackbar: SnackbarHostState) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("${r.weightKg} кг",
+                        Text("${decimalText(r.weightKg)} кг",
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         r.note?.let {

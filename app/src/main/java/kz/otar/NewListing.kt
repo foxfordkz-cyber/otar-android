@@ -50,11 +50,11 @@ fun NewListingScreen(
     var species     by remember { mutableStateOf(existing?.species ?: "cow") }
     var title       by remember { mutableStateOf(existing?.title ?: "") }
     var breed       by remember { mutableStateOf(existing?.breed ?: "") }
-    var price       by remember { mutableStateOf(existing?.price?.toLong()?.toString() ?: "") }
+    var price       by remember { mutableStateOf(existing?.price?.let { decimalText(it) } ?: "") }
     var phone       by remember { mutableStateOf(existing?.contactPhone ?: "") }
     var region      by remember { mutableStateOf(existing?.region ?: KZ_REGIONS.first()) }
     var age         by remember { mutableStateOf(existing?.ageMonths?.toString() ?: "") }
-    var weight      by remember { mutableStateOf(existing?.weightKg?.toLong()?.toString() ?: "") }
+    var weight      by remember { mutableStateOf(existing?.weightKg?.let { decimalText(it) } ?: "") }
     var headCount   by remember { mutableStateOf(existing?.headCount?.toString() ?: "1") }
     var description by remember { mutableStateOf(existing?.description ?: "") }
 
@@ -189,7 +189,7 @@ fun NewListingScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = price,
-                    onValueChange = { price = it.filter { c -> c.isDigit() } },
+                    onValueChange = { price = decimalInput(it) },
                     label = { Text("Цена, ₸") }, singleLine = true,
                     modifier = Modifier.weight(2f), shape = MaterialTheme.shapes.medium)
                 OutlinedTextField(
@@ -209,7 +209,7 @@ fun NewListingScreen(
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
                 OutlinedTextField(
                     value = weight,
-                    onValueChange = { weight = it.filter { c -> c.isDigit() || c == '.' } },
+                    onValueChange = { weight = decimalInput(it) },
                     label = { Text("Вес, кг") }, singleLine = true,
                     modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
             }
@@ -255,7 +255,7 @@ fun NewListingScreen(
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = Ochre, contentColor = Cream),
                 onClick = {
-                    val p = price.toDoubleOrNull()
+                    val p = parseDecimal(price)
                     when {
                         title.isBlank()      -> { err = "Впиши заголовок"; return@Button }
                         p == null || p <= 0  -> { err = "Впиши цену"; return@Button }
@@ -271,7 +271,7 @@ fun NewListingScreen(
                                     set("price", p!!)
                                     set("region", region)
                                     set("age_months", age.toIntOrNull())
-                                    set("weight_kg", weight.toDoubleOrNull())
+                                    set("weight_kg", parseDecimal(weight))
                                     set("head_count", headCount.toIntOrNull() ?: 1)
                                     set("photos_json", photos.ifEmpty { null })
                                     set("photo_url", photos.firstOrNull())
@@ -289,7 +289,7 @@ fun NewListingScreen(
                                         photosJson = photos.ifEmpty { null },
                                         region = region,
                                         ageMonths = age.toIntOrNull(),
-                                        weightKg = weight.toDoubleOrNull(),
+                                        weightKg = parseDecimal(weight),
                                         headCount = headCount.toIntOrNull() ?: 1,
                                         description = description.trim().ifBlank { null },
                                         contactPhone = phone.trim().ifBlank { null },

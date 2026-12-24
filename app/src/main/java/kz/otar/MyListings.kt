@@ -225,7 +225,7 @@ fun MyListingCard(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("${l.price.toLong()} ₸",
+                    Text(formatTenge(l.price),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ochre, fontWeight = FontWeight.Bold)
                     l.region?.let {
