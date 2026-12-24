@@ -101,18 +101,14 @@ fun VaccineGuideSection(animal: Animal, farmId: String?, snackbar: SnackbarHostS
                                                 remindDate = date
                                             )
                                         )
-                                        dateToMillis9am(date)?.let { millis ->
-                                            if (millis > System.currentTimeMillis()) {
-                                                scheduleReminder(
-                                                    context,
-                                                    id = (animal.name + step.title).hashCode(),
-                                                    title = "Otar · прививка",
-                                                    text = "${animal.name}: ${step.title}",
-                                                    atMillis = millis
-                                                )
-                                            }
-                                        }
-                                        snackbar.showSnackbar("Напоминание создано ✓")
+                                        val problem = scheduleReminderAt9am(
+                                            context,
+                                            id = (animal.name + step.title).hashCode(),
+                                            title = "Otar · прививка",
+                                            text = "${animal.name}: ${step.title}",
+                                            date = date
+                                        )
+                                        snackbar.showReminderCreated(problem)
                                     } catch (e: Exception) {
                                         snackbar.showSnackbar("Ошибка: ${e.message}")
                                     }

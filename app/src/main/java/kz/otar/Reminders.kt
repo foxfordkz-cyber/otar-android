@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
@@ -54,6 +55,22 @@ fun dateToMillis9am(dateStr: String): Long? = try {
 fun scheduleReminder(context: Context, id: Int, title: String, text: String, atMillis: Long) {
     val userId = LocalUserData.owner(context) ?: return
     ReminderStore.add(context, ScheduledReminder(userId, id, title, text, atMillis))
+}
+
+// Ставит уведомление на 9:00 этого дня. Возвращает, почему оно не придёт, или null.
+fun scheduleReminderAt9am(context: Context, id: Int, title: String, text: String, date: String): String? {
+    val millis = dateToMillis9am(date)
+    if (millis == null || millis <= System.currentTimeMillis())
+        return "уведомления не будет: 9:00 этого дня уже прошло."
+    // ставим и при запрете: если его снимут до срока, уведомление придёт
+    scheduleReminder(context, id, title, text, millis)
+    return if (NotificationManagerCompat.from(context).areNotificationsEnabled()) null
+    else "уведомления запрещены. Разреши их для Otar в настройках телефона, иначе оно не придёт."
+}
+
+suspend fun SnackbarHostState.showReminderCreated(problem: String?) {
+    if (problem == null) showSnackbar("Напоминание создано ✓")
+    else showSnackbar("Напоминание создано, но $problem", duration = SnackbarDuration.Long)
 }
 
 @Composable
@@ -230,21 +247,18 @@ fun RemindersScreen(onBack: () -> Unit) {
                                         )
                                     )
                                     // ставим системное уведомление
-                                    dateToMillis9am(date)?.let { millis ->
-                                        if (millis > System.currentTimeMillis()) {
-                                            scheduleReminder(
-                                                context,
-                                                id = (titleInput + date).hashCode(),
-                                                title = "Otar · напоминание",
-                                                text = titleInput.trim(),
-                                                atMillis = millis
-                                            )
-                                        }
-                                    }
+                                    val problem = scheduleReminderAt9am(
+                                        context,
+                                        id = (titleInput + date).hashCode(),
+                                        title = "Otar · напоминание",
+                                        text = titleInput.trim(),
+                                        date = date
+                                    )
                                     titleInput = ""; dateInput = today()
                                     showForm = false
                                     reloadKey++
-                                    snackbar.showSnackbar("Напоминание создано ✓")
+                                    // отдельно: пока сообщение видно, можно создать следующее
+                                    scope.launch { snackbar.showReminderCreated(problem) }
                                 } catch (e: Exception) {
                                     snackbar.showSnackbar("Ошибка: ${e.message}")
                                 }
