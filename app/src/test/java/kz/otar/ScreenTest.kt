@@ -20,9 +20,10 @@ import org.robolectric.annotation.Config
 
 // Экран открывается целиком, под ним сервер в памяти. Android 14, а не 16: Espresso,
 // которым пользуется compose-ui-test, обращается к методу, убранному из Android 16.
-// Телефон высокий, чтобы не прокручивать.
+// Телефон высокий, чтобы не прокручивать, и узкий: на экране шире 320dp окно диалога под
+// Robolectric просит разметку на каждом проходе, и тест ждёт его бесконечно.
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "ru-w420dp-h2400dp")
+@Config(sdk = [34], qualifiers = "ru-w320dp-h2400dp")
 abstract class ScreenTest {
     @get:Rule
     val compose = createComposeRule()
