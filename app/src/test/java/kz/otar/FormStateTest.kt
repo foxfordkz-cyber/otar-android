@@ -37,10 +37,20 @@ class FormStateTest : ScreenTest() {
     }
 
     @Test
-    fun `edited animal and the forms of its card`() {
+    fun `edited animal`() {
         putAnimal()
         open { AnimalScreen("a1", onBack = {}) }
-        // вес, случка, ветпаспорт: у открытой формы кнопка называется «Закрыть»
+        click("✎")
+        type("Номер бирки (ИСЖ)", "KZ123456789")
+        restoration.emulateSavedInstanceStateRestore()
+        waitForText("KZ123456789")
+    }
+
+    @Test
+    fun `weight, mating and vet record on the animal card`() {
+        putAnimal()
+        open { AnimalScreen("a1", onBack = {}) }
+        // у открытой формы кнопка называется «Закрыть»
         repeat(3) {
             waitForText("+ Запись")
             compose.onAllNodesWithText("+ Запись").onFirst().performClick()
@@ -48,10 +58,21 @@ class FormStateTest : ScreenTest() {
         type("Вес, кг", "450")
         type("Заметки (необязательно)", "бык Батыр")
         type("Название", "Ящур")
+        restoration.emulateSavedInstanceStateRestore()
+        listOf("450", "бык Батыр", "Ящур").forEach { waitForText(it) }
+    }
+
+    @Test
+    fun `restored edit does not undo a change made on another phone`() {
+        putAnimal()
+        open { AnimalScreen("a1", onBack = {}) }
         click("✎")
         type("Номер бирки (ИСЖ)", "KZ123456789")
+        server.change("animals", "a1", """{"breed":"Ангус"}""")
         restoration.emulateSavedInstanceStateRestore()
-        listOf("450", "бык Батыр", "Ящур", "KZ123456789").forEach { waitForText(it) }
+        waitForText("KZ123456789")
+        click("Сохранить")
+        assertEquals(setOf("tag_number"), waitForWrites("animals").single().body.keys)
     }
 
     @Test

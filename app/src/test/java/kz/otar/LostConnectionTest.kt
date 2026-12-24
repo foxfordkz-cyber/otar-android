@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -76,5 +77,16 @@ class LostConnectionTest : ScreenTest() {
         loseConnectionAfterSavingTo("breeding_records")
         click("Сохранить")
         assertReportedAsSaved("breeding_records")
+    }
+
+    @Test
+    fun `sent message does not stay in the field to be sent again`() {
+        show { ChatScreen(Chat("c1", "l1", "me", "seller"), listing = null, onBack = {}) }
+        compose.onNode(hasSetTextAction()).performTextInput("Ещё продаёте?")
+        server.offline = { _, _ -> server.writes("messages").isNotEmpty() }
+        click("➤")
+        waitForWrites("messages")
+        waitForText("Сообщение…")
+        assertFalse(isShown("Ещё продаёте?"))
     }
 }
