@@ -177,9 +177,10 @@ fun ListScreen(onOpenAnimal: (Animal) -> Unit) {
                     Column {
                         Text(farm?.name ?: "Otar",
                             style = MaterialTheme.typography.headlineSmall, color = Cream)
+                        val attention = allAnimals.count { it.healthStatus != "healthy" }
                         Text(
-                            "${allAnimals.size} голов · " +
-                                    "${allAnimals.count { it.healthStatus != "healthy" }} требуют внимания",
+                            counted(allAnimals.size, "голова", "головы", "голов") + " · " +
+                                    counted(attention, "требует", "требуют", "требуют") + " внимания",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Cream.copy(alpha = 0.8f)
                         )
@@ -333,7 +334,7 @@ fun AnimalCard(a: Animal, onClick: () -> Unit) {
                 Text(
                     listOfNotNull(
                         speciesLabel(a.species).substringAfter(" "),
-                        if (a.sex == "male") "самец" else "самка",
+                        sexLabel(a.sex),
                         a.breed
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -453,7 +454,7 @@ fun AnimalScreen(animalId: String, onBack: () -> Unit) {
                         Text(
                             listOfNotNull(
                                 speciesLabel(a.species).substringAfter(" "),
-                                if (a.sex == "male") "самец" else "самка",
+                                sexLabel(a.sex),
                                 a.breed
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant

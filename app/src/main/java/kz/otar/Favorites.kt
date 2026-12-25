@@ -69,7 +69,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Избранное",
                         style = MaterialTheme.typography.headlineSmall, color = Cream)
-                    Text("${listings.size} объявлений",
+                    Text(counted(listings.size, "объявление", "объявления", "объявлений"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cream.copy(alpha = 0.8f))
                 }

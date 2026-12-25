@@ -34,9 +34,9 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 
 1. **Вход.** `OtarApp` показывает `SignInScreen`, пока нет сессии. Кнопка вызывает `signInWith(Email)` или `signUpWith(Email)`: [`MainActivity.kt#L62`](app/src/main/java/kz/otar/MainActivity.kt#L62), [`#L174`](app/src/main/java/kz/otar/MainActivity.kt#L174).
 2. **Хозяйство.** Вкладка «Стадо» (`composable("animals")`, [`Stats.kt#L135`](app/src/main/java/kz/otar/Stats.kt#L135)) открывает `ListScreen`. Если у пользователя нет хозяйства, создаётся «Моё хозяйство»: [`Screens.kt#L131`](app/src/main/java/kz/otar/Screens.kt#L131).
-3. **Новое животное.** Кнопка «+» открывает `AddAnimalSheet` ([`Screens.kt#L251`](app/src/main/java/kz/otar/Screens.kt#L251)). Сохранение вставляет строку в `animals`: [`MainActivity.kt#L324`](app/src/main/java/kz/otar/MainActivity.kt#L324).
-4. **Карточка.** Нажатие на животное ведёт на маршрут `animal/{id}` → `AnimalScreen`: [`Stats.kt#L143`](app/src/main/java/kz/otar/Stats.kt#L143), [`Screens.kt#L360`](app/src/main/java/kz/otar/Screens.kt#L360).
-5. **Случка.** У самки показывается `BreedingSection` ([`Screens.kt#L496`](app/src/main/java/kz/otar/Screens.kt#L496)). При сохранении ожидаемая дата родов считается по сроку вынашивания вида (`gestationDays`, `calcExpectedBirth`: [`HerdDates.kt#L10`](app/src/main/java/kz/otar/HerdDates.kt#L10)) и пишется в `breeding_records` ([`Breeding.kt#L159`](app/src/main/java/kz/otar/Breeding.kt#L159)).
+3. **Новое животное.** Кнопка «+» открывает `AddAnimalSheet` ([`Screens.kt#L252`](app/src/main/java/kz/otar/Screens.kt#L252)). Сохранение вставляет строку в `animals`: [`MainActivity.kt#L324`](app/src/main/java/kz/otar/MainActivity.kt#L324).
+4. **Карточка.** Нажатие на животное ведёт на маршрут `animal/{id}` → `AnimalScreen`: [`Stats.kt#L143`](app/src/main/java/kz/otar/Stats.kt#L143), [`Screens.kt#L361`](app/src/main/java/kz/otar/Screens.kt#L361).
+5. **Случка.** У самки показывается `BreedingSection` ([`Screens.kt#L497`](app/src/main/java/kz/otar/Screens.kt#L497)). При сохранении ожидаемая дата родов считается по сроку вынашивания вида (`gestationDays`, `calcExpectedBirth`: [`HerdDates.kt#L10`](app/src/main/java/kz/otar/HerdDates.kt#L10)) и пишется в `breeding_records` ([`Breeding.kt#L159`](app/src/main/java/kz/otar/Breeding.kt#L159)).
 
 Расчёт дат из шага 5 покрыт unit-тестом [`HerdDatesTest.kt`](app/src/test/java/kz/otar/HerdDatesTest.kt) на фиктивных датах. Для него есть отдельная сборка без Android SDK и Supabase, `./gradlew -p jvm-check test`: она берёт настоящие `HerdDates.kt` и `Breeds.kt` (см. [docs/BUILD.md](docs/BUILD.md#jvm-проверка-без-android-sdk)). Тот же тест выполняется при каждой сборке на GitHub Actions. Шаги 1–4 требуют настроенного Supabase и на устройстве не проверялись.
 
@@ -64,6 +64,6 @@ Kotlin 2.2.10 · Jetpack Compose (BOM 2024.09.00) · Navigation Compose · Coil 
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-[Прогон 2026-12-24](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51645456896): 71 unit-тест прошёл (даты, суммы, выход из аккаунта, напоминания, запросы к Supabase и экраны с сервером в памяти), APK собран, lint без ошибок (48 предупреждений и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
+[Прогон 2026-12-25](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51725780580): 93 unit-теста прошли (даты, суммы, выход из аккаунта, напоминания, запросы к Supabase и экраны с сервером в памяти), APK собран, lint без ошибок (48 предупреждений и 7 подсказок). APK и отчёты лежат в артефактах прогона 7 дней. Для сборки у себя нужны JDK 21 и Android SDK с платформой 36.1.
 
 Файл `local.properties` с ключами в `app/build.gradle.kts` необязателен, но без него приложение не сможет обратиться к Supabase. Настройка ключей и результаты сборки описаны в [docs/BUILD.md](docs/BUILD.md).

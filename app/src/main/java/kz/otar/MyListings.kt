@@ -89,7 +89,7 @@ fun MyListingsScreen(onBack: () -> Unit) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Мои объявления",
                             style = MaterialTheme.typography.headlineSmall, color = Cream)
-                        Text("${listings.count { it.status == "active" }} активных",
+                        Text(counted(listings.count { it.status == "active" }, "активное", "активных", "активных"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Cream.copy(alpha = 0.8f))
                     }

@@ -48,11 +48,11 @@ Debug-сборка подписывается стандартным debug-кл�
 
 [`.github/workflows/android.yml`](../.github/workflows/android.yml) запускается при каждом pull request и при push в `master`: `ubuntu-latest`, JDK 21, права только на чтение, без секретов. APK и отчёты тестов и lint хранятся в артефактах прогона 7 дней.
 
-[Первый прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл без изменений в коде, плагинах и версиях зависимостей: 12 тестов, 0 ошибок lint. [Прогон 2026-12-24](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51645456896) с последними исправлениями:
+[Первый прогон 2026-12-23](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51340331659) прошёл без изменений в коде, плагинах и версиях зависимостей: 12 тестов, 0 ошибок lint. [Прогон 2026-12-25](https://github.com/foxfordkz-cyber/otar-android/actions/runs/51725780580) с последними исправлениями:
 
 | Проверка | Результат |
 |---|---|
-| `testDebugUnitTest` | 71 из 71 прошёл. Экраны, 32 теста: `FormStateTest` 9, `DatesOnScreensTest` 6, `LostConnectionTest` 5, `AnimalCardTest` 4, `NumbersOnScreensTest` 4, `OfflineMoneyTest` 3, `FinanceScreenTest` 1. Остальное: `HerdDatesTest` 11, `LocalUserDataTest` 8, `DatesTest` 5, `ScheduledRemindersTest` 5, `SupabaseCallsTest` 5, `NumbersTest` 4 и один пример из шаблона (`2 + 2`) |
+| `testDebugUnitTest` | 93 из 93 прошли. Экраны, 51 тест: `DatesOnScreensTest` 10, `FormStateTest` 9, `WordsOnScreensTest` 8, `LostConnectionTest` 5, `AnimalCardTest` 4, `ListingTest` 4, `NumbersOnScreensTest` 4, `OfflineMoneyTest` 3, `UnknownSexTest` 3, `FinanceScreenTest` 1. Остальное: `HerdDatesTest` 11, `LocalUserDataTest` 8, `DatesTest` 5, `ScheduledRemindersTest` 5, `SupabaseCallsTest` 5, `NumbersTest` 4, `PhoneTest` 2, `WordsTest` 1 и один пример из шаблона (`2 + 2`) |
 | `assembleDebug` | `app-debug.apk`, 24 МБ |
 | `lintDebug` | 0 ошибок, 48 предупреждений, 7 подсказок. Правила lint не отключены, baseline нет |
 | Компилятор Kotlin | В приложении 2 предупреждения об устаревших API: `LocalClipboardManager` в `Family.kt`, `Icons.Outlined.Logout` в `Stats.kt` |

@@ -274,7 +274,7 @@ fun ChatsListScreen(onBack: () -> Unit = {}) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Сообщения",
                         style = MaterialTheme.typography.headlineSmall, color = Cream)
-                    Text("${chats.size} диалогов",
+                    Text(counted(chats.size, "диалог", "диалога", "диалогов"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cream.copy(alpha = 0.8f))
                 }

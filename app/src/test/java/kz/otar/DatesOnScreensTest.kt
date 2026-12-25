@@ -1,16 +1,30 @@
 package kz.otar
 
+import android.app.AlarmManager
+import android.app.NotificationManager
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TimeZone
 
@@ -86,5 +100,60 @@ class DatesOnScreensTest : ScreenTest() {
         show { DashboardScreen(onOpenAnimal = {}, onTabChange = {}) }
         waitForText("Ящур 1")
         compose.onNode(hasText("Напомин.")).assert(hasText("5"))
+    }
+
+    // ─── придёт ли уведомление ──────────────────────────────────────────────
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    private fun createReminder(date: LocalDate) {
+        LocalUserData.onSessionStatus(
+            context, SessionStatus.Authenticated(server.client.auth.currentSessionOrNull()!!)
+        )
+        putFarm()
+        show { RemindersScreen(onBack = {}) }
+        click("+")
+        field("Что напомнить").performTextInput("Ящур")
+        field("Дата (ГГГГ-ММ-ДД)").performTextReplacement(date.toString())
+        click("Создать")
+    }
+
+    @Test
+    fun `reminder for tomorrow rings at nine`() {
+        val tomorrow = LocalDate.now().plusDays(1)
+        createReminder(tomorrow)
+        waitForText("Напоминание создано ✓")
+        val nine = tomorrow.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(nine, alarms.single().triggerAtMs)
+    }
+
+    @Test
+    fun `reminder created after nine for today says that no notification will come`() {
+        createReminder(LocalDate.now())
+        waitForText("уведомления не будет", substring = true)
+        assertEquals(1, server.writes("reminders").size)
+    }
+
+    @Test
+    fun `reminder says that notifications are forbidden`() {
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        createReminder(LocalDate.now().plusDays(1))
+        waitForText("уведомления запрещены", substring = true)
+        assertEquals(1, server.writes("reminders").size)
+    }
+
+    @Test
+    fun `vaccine reminder for a past date says that no notification will come`() {
+        val grown = Animal("a1", "f1", "cow", "Зорька", birthDate = LocalDate.now().minusYears(2).toString())
+        show {
+            val snackbar = remember { SnackbarHostState() }
+            Column {
+                SnackbarHost(snackbar)
+                VaccineGuideSection(grown, "f1", snackbar)
+            }
+        }
+        click("Показать")
+        compose.onAllNodesWithText("🔔 Создать напоминание").onFirst().performClick()
+        waitForText("уведомления не будет", substring = true)
     }
 }

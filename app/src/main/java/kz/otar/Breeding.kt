@@ -24,7 +24,7 @@ fun calcAge(birthDateStr: String?, today: LocalDate = LocalDate.now()): String {
     if (birth > today) return ""
     val age = Period.between(birth, today)
     return when {
-        age.years > 0  -> "${age.years} л. ${age.months} мес."
+        age.years > 0  -> "${counted(age.years, "г.", "г.", "л.")} ${age.months} мес."
         age.months > 0 -> "${age.months} мес."
         else           -> "< 1 мес."
     }
